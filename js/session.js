@@ -1,7 +1,10 @@
 // Pure state, Leitner SRS, Catch-the-Reply planner, Pocket search, and FRB1. backup codec.
 // Zero DOM imports so it runs identically in browsers and Node tests.
 
-import { SCENES, LINES, REPLIES, getLineById, getReplyById } from './scenes.js';
+import {
+  SCENES, LINES, REPLIES, LESSONS,
+  getLineById, getReplyById, getLessonById, getPhraseById,
+} from './scenes.js';
 
 export const STATE_KEY = 'frb1-state';
 export const PREFS_KEY = 'frb1-prefs';
@@ -28,7 +31,7 @@ export function today(now = new Date()) {
 }
 
 export function createEmptyState() {
-  return { v: 1, lines: {}, replies: {}, pins: [] };
+  return { v: 1, lines: {}, replies: {}, pins: [], lessons: {} };
 }
 
 function isValidItemId(id) {
@@ -85,6 +88,12 @@ export function readState(raw) {
           lastSeen: entry.lastSeen,
         };
       }
+    }
+  }
+
+  if (isPlainObject(data.lessons)) {
+    for (const [id, day] of Object.entries(data.lessons)) {
+      if (getLessonById(id) && Number.isInteger(day)) out.lessons[id] = day;
     }
   }
 
@@ -145,11 +154,43 @@ export function savePrefs(prefs, storage = getDefaultStorage()) {
   }
 }
 
+export function nextLesson(state) {
+  return LESSONS.find((l) => !(l.id in (state.lessons ?? {}))) ?? null;
+}
+
+export function completeLesson(state, lessonId, day) {
+  if (!getLessonById(lessonId)) return state;
+  return { ...state, lessons: { ...state.lessons, [lessonId]: day } };
+}
+
+// Two phrases at a time: hear and repeat both, recognise both, then say both.
+export function planLesson(lessonId) {
+  const ids = getLessonById(lessonId)?.phrases ?? [];
+  const steps = [];
+  for (let i = 0; i < ids.length; i += 2) {
+    const pair = ids.slice(i, i + 2);
+    for (const id of pair) steps.push({ kind: 'listen', id }, { kind: 'repeat', id });
+    for (const id of [...pair].reverse()) steps.push({ kind: 'recognise', id });
+    for (const id of pair) steps.push({ kind: 'say', id });
+  }
+  return steps;
+}
+
+export function pickMeaningChoices(phraseId, lessonId, seed = 1) {
+  const rng = mulberry32(seed);
+  const others = (getLessonById(lessonId)?.phrases ?? []).filter((id) => id !== phraseId);
+  const ids = [phraseId, ...shuffleWithRng(others, rng).slice(0, 2)];
+  return shuffleWithRng(ids, rng)
+    .map((id) => ({ id, en: getPhraseById(id).en, correct: id === phraseId }));
+}
+
+// Revision only until every lesson is done, so a beginner is never asked for an untaught line.
 export function planTodayQueue(state, day, extraNew = 0) {
   const safeExtra = Number.isInteger(extraNew) && extraNew > 0 ? extraNew : 0;
   const due = LINES
     .filter((l) => state.lines[l.id] && state.lines[l.id].due <= day)
     .map((l) => l.id);
+  if (nextLesson(state)) return due;
   const startedToday = Object.values(state.lines).filter((e) => e.first === day).length;
   const freshBudget = Math.max(0, NEW_PER_DAY + safeExtra - startedToday);
   const fresh = LINES

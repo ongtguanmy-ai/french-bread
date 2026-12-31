@@ -3,9 +3,9 @@
   "locale": "fr-FR",
   "modelId": "eleven_multilingual_v2",
   "outputFormat": "mp3_44100_64",
-  "generatedAt": "2026-12-31T13:19:58.950658Z",
-  "totalClips": 100,
-  "totalCharacters": 2783,
+  "generatedAt": "2026-12-31T17:18:10.834583Z",
+  "totalClips": 112,
+  "totalCharacters": 3003,
   "clips": [
     {
       "id": "s1_bonjour_cafe",
@@ -1106,6 +1106,138 @@
       "slowUrl": "audio/cr_un_euro_slow.mp3",
       "sourceHash": "02cc36405ccdbae8da3904072c4e30ceafe16f90e090d4067a352f5b42506b1b",
       "charCount": 7
+    },
+    {
+      "id": "ls_svp",
+      "text": "S’il vous plaît.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_svp.mp3",
+      "slowUrl": "audio/ls_svp_slow.mp3",
+      "sourceHash": "392c190a92a7447aec4ecb0ef3fc7b2fe478a708d961ddada38aab4de21f660c",
+      "charCount": 16
+    },
+    {
+      "id": "ls_oui_merci",
+      "text": "Oui, merci.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_oui_merci.mp3",
+      "slowUrl": "audio/ls_oui_merci_slow.mp3",
+      "sourceHash": "d6c4aa33215062ff01ef1c3905523eb1b9adadae6d9058a8a441d209764f00b8",
+      "charCount": 11
+    },
+    {
+      "id": "ls_non_merci",
+      "text": "Non, merci.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_non_merci.mp3",
+      "slowUrl": "audio/ls_non_merci_slow.mp3",
+      "sourceHash": "bbecc7381dd4d8220afb4c00d9d320ad1a5c901fb565e0919d189ef2e32cd3b3",
+      "charCount": 11
+    },
+    {
+      "id": "ls_au_revoir",
+      "text": "Au revoir.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_au_revoir.mp3",
+      "slowUrl": "audio/ls_au_revoir_slow.mp3",
+      "sourceHash": "d0166c2ca033da8084a3700aa8536c02d9d9d8122d0e5b2918be1b67de5d8463",
+      "charCount": 10
+    },
+    {
+      "id": "ls_un_cafe",
+      "text": "Un café.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_un_cafe.mp3",
+      "slowUrl": "audio/ls_un_cafe_slow.mp3",
+      "sourceHash": "d4c6a4460082a211f85ee12a931f62fbe6be655940f170a2805bf35c82e954ff",
+      "charCount": 8
+    },
+    {
+      "id": "ls_un_cafe_svp",
+      "text": "Un café, s’il vous plaît.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_un_cafe_svp.mp3",
+      "slowUrl": "audio/ls_un_cafe_svp_slow.mp3",
+      "sourceHash": "177783a5f92a79531b55a8db694c4d4b5e4329533afc6144e4394bd1c099a115",
+      "charCount": 25
+    },
+    {
+      "id": "ls_cafe_croissant",
+      "text": "Bonjour ! Un café et un croissant, s’il vous plaît.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_cafe_croissant.mp3",
+      "slowUrl": "audio/ls_cafe_croissant_slow.mp3",
+      "sourceHash": "7e3d5314740fa47625dbbc783774483e12f417392f37ee1fa791664a774e5d50",
+      "charCount": 51
+    },
+    {
+      "id": "ls_table_deux",
+      "text": "Une table pour deux.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_table_deux.mp3",
+      "slowUrl": "audio/ls_table_deux_slow.mp3",
+      "sourceHash": "2057430fc37dd380414ad3846d50c08cc0c7fc07f739ea1ec78b808a5aa10ba4",
+      "charCount": 20
+    },
+    {
+      "id": "ls_ticket_metro",
+      "text": "Un ticket de métro.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_ticket_metro.mp3",
+      "slowUrl": "audio/ls_ticket_metro_slow.mp3",
+      "sourceHash": "e851eaa8d250002ce938e35cde98884a5a78df7c175aaa8e00c453355eee3df0",
+      "charCount": 19
+    },
+    {
+      "id": "ls_reservation",
+      "text": "Une réservation.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_reservation.mp3",
+      "slowUrl": "audio/ls_reservation_slow.mp3",
+      "sourceHash": "6104d2f60241e929b46d535a61b7b5e393529d3a4e54357bf43fdd0957c5b08a",
+      "charCount": 16
+    },
+    {
+      "id": "ls_petit_dejeuner",
+      "text": "Le petit-déjeuner.",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_petit_dejeuner.mp3",
+      "slowUrl": "audio/ls_petit_dejeuner_slow.mp3",
+      "sourceHash": "0b53727858c04ce2658c7c3fefd0ef2011411079fd25152fb5cd88fde47330c0",
+      "charCount": 18
+    },
+    {
+      "id": "ls_bonne_journee",
+      "text": "Bonne journée !",
+      "voice": "traveler",
+      "sceneId": "lessons",
+      "kind": "lesson",
+      "audioUrl": "audio/ls_bonne_journee.mp3",
+      "slowUrl": "audio/ls_bonne_journee_slow.mp3",
+      "sourceHash": "47054ba8c8f5f026d328c3caca10b11fb216d98169de7740d33367e7e42e0afd",
+      "charCount": 15
     }
   ]
 }

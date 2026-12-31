@@ -310,6 +310,54 @@
     },
     "cr_un_euro": {
       "characterCost": 4
+    },
+    "ls_petit_dejeuner": {
+      "requestId": "2BDPYywNasY14HvSnBg4",
+      "characterCost": 9
+    },
+    "ls_non_merci": {
+      "requestId": "7LFJO9uURhp7qT3CMDRk",
+      "characterCost": 5.499999999999999
+    },
+    "ls_un_cafe": {
+      "requestId": "9mVZcHuja7XkvIDKuStX",
+      "characterCost": 4
+    },
+    "ls_cafe_croissant": {
+      "requestId": "TN2dn43nahxmOgzcu67t",
+      "characterCost": 25.5
+    },
+    "ls_bonne_journee": {
+      "requestId": "b1y4HvtrlxzLb9mhYlK4",
+      "characterCost": 7.5
+    },
+    "ls_oui_merci": {
+      "requestId": "e312ZC2mAGOaXXxSNLkm",
+      "characterCost": 5.499999999999999
+    },
+    "ls_au_revoir": {
+      "requestId": "fZ8yZT4YyEAZUAfsdyhA",
+      "characterCost": 5
+    },
+    "ls_table_deux": {
+      "requestId": "hmNlQT5djki6oBv3wdRu",
+      "characterCost": 10
+    },
+    "ls_un_cafe_svp": {
+      "requestId": "jx6ffd6r0O1RwHnrzdJO",
+      "characterCost": 12.5
+    },
+    "ls_svp": {
+      "requestId": "lXkYSSFzJjEu6G4C97vy",
+      "characterCost": 8
+    },
+    "ls_reservation": {
+      "requestId": "pIaZ6GAFCFIErMGPPASO",
+      "characterCost": 8
+    },
+    "ls_ticket_metro": {
+      "requestId": "pc6lqsso1LaLbqBC6txR",
+      "characterCost": 9.5
     }
   }
 }

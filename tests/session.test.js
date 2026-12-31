@@ -1,13 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES, REPLIES } from '../js/scenes.js';
+import { LINES, REPLIES, LESSONS } from '../js/scenes.js';
 import {
   STATE_KEY, PREFS_KEY, BACKUP_PREFIX, NEW_PER_DAY, GAPS,
   today, createEmptyState, readState, loadState, saveState,
   loadPrefs, savePrefs, planTodayQueue, planSceneSpeakQueue,
   gradeLine, planReplyRound, pickReplyChoices, gradeReply,
   togglePin, normalizeForSearch, filterPocketItems,
-  sceneStats, overallStats, encodeBackup, decodeBackup,
+  sceneStats, overallStats, encodeBackup, decodeBackup, completeLesson,
 } from '../js/session.js';
 
 test('constants match spec', () => {
@@ -18,9 +18,11 @@ test('constants match spec', () => {
   assert.deepEqual(GAPS, [1, 2, 4, 7]);
 });
 
+const allLessonsDone = (day) => LESSONS.reduce((s, l) => completeLesson(s, l.id, day), createEmptyState());
+
 test('planTodayQueue orders due lines before new and supports +5 cram bonus', () => {
   const day = 20800;
-  let state = createEmptyState();
+  let state = allLessonsDone(day);
   assert.equal(planTodayQueue(state, day).length, 5);
 
   // Start 5 new lines today -> 0 fresh left, 0 due (all scheduled in future)

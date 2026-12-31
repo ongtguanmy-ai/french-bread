@@ -23,7 +23,7 @@ test('curriculum counts match spec (6 scenes, 60 lines, 24 replies, 4 crib group
 test('all IDs are unique safe snake_case and all French text is NFC-normalized', () => {
   const safeId = /^[a-z0-9_]+$/;
   const clips = getAllAudioClips();
-  assert.ok(clips.length >= 90 && clips.length <= 110, `got ${clips.length} clips`);
+  assert.ok(clips.length >= 90 && clips.length <= 120, `got ${clips.length} clips`);
   const ids = new Set();
   for (const c of clips) {
     assert.match(c.id, safeId);

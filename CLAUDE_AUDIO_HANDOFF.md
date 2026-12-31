@@ -3,8 +3,8 @@
 Use this file with the **ElevenLabs MCP connector in Claude** to generate the native Metropolitan French (`fr-FR`) recordings for **French Bread**.
 
 ## Summary
-- **Total unique clips:** 100 (69 `traveler` lines, 31 `local` Parisian replies/contrasts)
-- **Total characters:** 2783
+- **Total unique clips:** 112 (81 `traveler` lines, 31 `local` Parisian replies/contrasts)
+- **Total characters:** 3003
 - **Model:** `eleven_multilingual_v2`
 - **Output format:** `mp3_44100_64`
 - **Source list:** `audio/clips_todo.json`

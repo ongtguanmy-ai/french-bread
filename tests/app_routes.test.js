@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LINES } from '../js/scenes.js';
-import { createEmptyState, gradeLine, planTodayQueue } from '../js/session.js';
+import { LINES, LESSONS } from '../js/scenes.js';
+import { createEmptyState, completeLesson, gradeLine, planTodayQueue } from '../js/session.js';
 import { parseRoute, pageTitleForRoute, computeNextExtraNew } from '../js/app.js';
 
 test('parseRoute resolves all valid routes and falls back safely to home', () => {
@@ -14,6 +14,10 @@ test('parseRoute resolves all valid routes and falls back safely to home', () =>
   assert.deepEqual(parseRoute('#/pocket'), { view: 'pocket' });
   assert.deepEqual(parseRoute('#/scene/s4/pocket'), { view: 'pocket', sceneId: 's4' });
   assert.deepEqual(parseRoute('#/crib'), { view: 'crib' });
+
+  assert.deepEqual(parseRoute('#/explore'), { view: 'explore' });
+  assert.deepEqual(parseRoute('#/lesson/l3'), { view: 'lesson', lessonId: 'l3' });
+  assert.deepEqual(parseRoute('#/lesson/l99'), { view: 'home' });
 
   // Invalid routes fall back cleanly
   assert.deepEqual(parseRoute('#/scene/s99/speak'), { view: 'home' });
@@ -30,6 +34,9 @@ test('pageTitleForRoute produces unique front-loaded titles', () => {
     { view: 'pocket' },
     { view: 'pocket', sceneId: 's4' },
     { view: 'crib' },
+    { view: 'explore' },
+    { view: 'lesson', lessonId: 'l1' },
+    { view: 'lesson', lessonId: 'l2' },
   ];
   const titles = routes.map(pageTitleForRoute);
   assert.equal(new Set(titles).size, titles.length);
@@ -40,7 +47,7 @@ test('pageTitleForRoute produces unique front-loaded titles', () => {
 
 test('computeNextExtraNew unlocks 5 unseen lines even after 10 lines done in Scene Speak first', () => {
   const day = 20800;
-  let state = createEmptyState();
+  let state = LESSONS.reduce((s, l) => completeLesson(s, l.id, day), createEmptyState());
   const s1Ids = LINES.filter((l) => l.sceneId === 's1').map((l) => l.id);
   for (const id of s1Ids) {
     state = gradeLine(state, id, true, day);

@@ -64,6 +64,51 @@ def assert_fits_one_screen(page, label: str) -> None:
     assert extra <= 0, f"{label} needs {extra}px of vertical scrolling"
 
 
+ALL_LESSONS_DONE = """() => {
+  const s = JSON.parse(localStorage.getItem('frb1-state') || '{"v":1,"lines":{},"replies":{},"pins":[]}');
+  s.lessons = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['l' + n, 1]));
+  localStorage.setItem('frb1-state', JSON.stringify(s));
+}"""
+
+
+def run_lesson(page, label: str) -> list[str]:
+    """Walk one lesson as a beginner: miss one meaning and one phrase, then finish."""
+    kinds: list[str] = []
+    missed: set[str] = set()
+    for _ in range(60):
+        if page.locator(".done-card").count():
+            break
+        kind = page.get_attribute("[data-step]", "data-step")
+        kinds.append(kind)
+        assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}")
+        if kind == "recognise":
+            miss = kind not in missed
+            missed.add(kind)
+            wanted = page.evaluate(
+                """async (miss) => {
+                  const { getPhraseById, LESSONS } = await import(new URL('js/scenes.js', location.href).href);
+                  const { planLesson } = await import(new URL('js/session.js', location.href).href);
+                  const id = planLesson(location.hash.split('/')[2])[4].id;
+                  const ids = [...document.querySelectorAll('[data-lesson-choice]')].map((b) => b.dataset.lessonChoice);
+                  return miss ? ids.find((x) => x !== id) : ids[0];
+                }""", miss)
+            page.click(f'[data-lesson-choice="{wanted}"]')
+            assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}-answered")
+            page.click('[data-lesson="next"]')
+        elif kind == "say":
+            assert page.locator('.french-main').count() == 0, "answer shown before the learner tried"
+            page.click('[data-lesson="reveal"]')
+            assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}-revealed")
+            page.click('[data-lesson="shaky"]' if kind not in missed else '[data-lesson="got-it"]')
+            missed.add(kind)
+        else:
+            assert page.locator('.french-main[lang="fr"]').count() == 1
+            page.click('[data-lesson="next"]')
+    assert page.locator(".done-card").count() == 1, f"{label} never finished: {kinds}"
+    assert_fits_one_screen(page, f"{label}/done")
+    return kinds
+
+
 def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
     checks = 0
     for vp_name, vp in (("mobile", {"width": 390, "height": 844}), ("desktop", {"width": 1280, "height": 800})):
@@ -104,12 +149,28 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
         checks += 1
 
         if vp_name == "mobile":
-            # 3. Speak flow: Today 5 lines -> finish -> Learn 5 more lines -> opens 5 more
+            # 3a. Beginner path: Home offers lesson 1, it teaches first, then Home offers lesson 2
+            page.set_viewport_size({"width": 390, "height": 664})
+            page.goto(f"{base_url}index.html#/", wait_until="networkidle")
+            assert_fits_one_screen(page, f"{prefix_label}/home-new")
+            assert page.text_content(".home-actions .btn-primary") == "Start lesson 1"
+            page.click(".home-actions .btn-primary")
+            page.wait_for_selector("[data-step]")
+            kinds = run_lesson(page, f"{prefix_label}/lesson-1")
+            assert kinds[0] == "listen" and len(kinds) > 24, f"misses must come back: {kinds}"
+            page.goto(f"{base_url}index.html#/", wait_until="networkidle")
+            assert page.text_content(".home-actions .btn-primary") == "Start lesson 2"
+            assert page.locator(".lesson-stop.is-done").count() == 1
             page.goto(f"{base_url}index.html#/speak/today", wait_until="networkidle")
+            assert "Nothing to revise" in (page.text_content("h1#main-title") or "")
+            page.set_viewport_size(vp)
+            checks += 1
+
+            # 3b. After every lesson: new lines are shown first. Today 5 lines -> finish -> Learn 5 more lines -> opens 5 more
+            page.evaluate(ALL_LESSONS_DONE)
+            page.reload(wait_until="networkidle")
             for i in range(5):
-                page.wait_for_selector('[data-speak="reveal"]')
-                assert_no_overflow(page, f"{prefix_label}/speak-prompt-{i}")
-                page.click('[data-speak="reveal"]')
+                assert "New phrase" in (page.text_content(".practice-body") or "")
                 page.wait_for_selector('.french-main[lang="fr"]')
                 assert page.locator(".reply-strip").count() == 1
                 assert_no_overflow(page, f"{prefix_label}/speak-reveal-{i}")
@@ -117,7 +178,7 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             page.wait_for_selector('[data-speak="more"]')
             assert "Learn 5 more lines" in page.text_content('[data-speak="more"]')
             page.click('[data-speak="more"]')
-            page.wait_for_selector('[data-speak="reveal"]')
+            page.wait_for_selector('[data-speak="got-it"]')
             assert "1 of 5" in (page.text_content(".progress-line") or "")
             checks += 1
 
@@ -148,10 +209,12 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             assert_no_overflow(page, f"{prefix_label}/replies-answered")
             assert_fits_one_screen(page, f"{prefix_label}/replies-answered")
             page.goto(f"{base_url}index.html#/", wait_until="networkidle")
-            assert_fits_one_screen(page, f"{prefix_label}/home")
+            assert_fits_one_screen(page, f"{prefix_label}/home-all-done")
+            page.goto(f"{base_url}index.html#/explore", wait_until="networkidle")
+            assert_fits_one_screen(page, f"{prefix_label}/explore")
             page.click('[data-scene-toggle="s4"]')
             assert page.locator(".scene-actions:visible").count() == 1, "one scene opens at a time"
-            assert_fits_one_screen(page, f"{prefix_label}/home-s4-open")
+            assert_fits_one_screen(page, f"{prefix_label}/explore-s4-open")
             page.set_viewport_size(vp)
             checks += 1
 
@@ -279,10 +342,11 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             for _ in range(10):
                 cram_page.click('[data-speak="reveal"]')
                 cram_page.click('[data-speak="got-it"]')
+            cram_page.evaluate(ALL_LESSONS_DONE)
             cram_page.goto(f"{base_url}index.html#/speak/today", wait_until="networkidle")
             cram_page.wait_for_selector('[data-speak="more"]')
             cram_page.click('[data-speak="more"]')
-            cram_page.wait_for_selector('[data-speak="reveal"]')
+            cram_page.wait_for_selector('[data-speak="got-it"]')
             assert "1 of 5" in (cram_page.text_content(".progress-line") or "")
             cram_ctx.close()
             checks += 1

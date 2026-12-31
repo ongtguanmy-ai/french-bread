@@ -13,8 +13,8 @@
       "name": "Gaspard - Witty Parisian Entertainer"
     }
   },
-  "generatedAt": "2026-12-31T14:15:13.040387Z",
-  "totalCharacterCost": 1394,
+  "generatedAt": "2026-12-31T17:18:12.687595Z",
+  "totalCharacterCost": 1570,
   "clips": {
     "s1_bonjour_cafe": {
       "sourceHash": "059ebcca0eb45e1814165f490aee13cdd400de46ef0c5d1fd3f1e7d7658748af",
@@ -1115,6 +1115,138 @@
       "bytes": 8821,
       "characterCost": 4,
       "requestId": null
+    },
+    "ls_svp": {
+      "sourceHash": "392c190a92a7447aec4ecb0ef3fc7b2fe478a708d961ddada38aab4de21f660c",
+      "mp3Sha256": "487d49bed040411d34b42608e92b58302daeb3f4e1fc4aff50fb6629054d65a1",
+      "text": "S’il vous plaît.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_svp.mp3",
+      "slowUrl": "audio/ls_svp_slow.mp3",
+      "bytes": 8821,
+      "characterCost": 8,
+      "requestId": "lXkYSSFzJjEu6G4C97vy"
+    },
+    "ls_oui_merci": {
+      "sourceHash": "d6c4aa33215062ff01ef1c3905523eb1b9adadae6d9058a8a441d209764f00b8",
+      "mp3Sha256": "c0b001cc645550d63f1df9d907db2257ca20a844aa19c792c4ba93424abd3185",
+      "text": "Oui, merci.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_oui_merci.mp3",
+      "slowUrl": "audio/ls_oui_merci_slow.mp3",
+      "bytes": 7985,
+      "characterCost": 11,
+      "requestId": "e312ZC2mAGOaXXxSNLkm"
+    },
+    "ls_non_merci": {
+      "sourceHash": "bbecc7381dd4d8220afb4c00d9d320ad1a5c901fb565e0919d189ef2e32cd3b3",
+      "mp3Sha256": "32707476fe42f5468f3177ca180c9d00be540a73c511aa1d530b3bd0cc560299",
+      "text": "Non, merci.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_non_merci.mp3",
+      "slowUrl": "audio/ls_non_merci_slow.mp3",
+      "bytes": 7567,
+      "characterCost": 11,
+      "requestId": "7LFJO9uURhp7qT3CMDRk"
+    },
+    "ls_au_revoir": {
+      "sourceHash": "d0166c2ca033da8084a3700aa8536c02d9d9d8122d0e5b2918be1b67de5d8463",
+      "mp3Sha256": "6a1ab57cf55a2465689fce919c20fdb8ff63f21d877237b5e9ec22511bb76d47",
+      "text": "Au revoir.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_au_revoir.mp3",
+      "slowUrl": "audio/ls_au_revoir_slow.mp3",
+      "bytes": 8821,
+      "characterCost": 5,
+      "requestId": "fZ8yZT4YyEAZUAfsdyhA"
+    },
+    "ls_un_cafe": {
+      "sourceHash": "d4c6a4460082a211f85ee12a931f62fbe6be655940f170a2805bf35c82e954ff",
+      "mp3Sha256": "e2afb2db3d1ed6dc244d387c2146b01dfbecc25f0d89f2de8c4adb00afb83f43",
+      "text": "Un café.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_un_cafe.mp3",
+      "slowUrl": "audio/ls_un_cafe_slow.mp3",
+      "bytes": 7985,
+      "characterCost": 4,
+      "requestId": "9mVZcHuja7XkvIDKuStX"
+    },
+    "ls_un_cafe_svp": {
+      "sourceHash": "177783a5f92a79531b55a8db694c4d4b5e4329533afc6144e4394bd1c099a115",
+      "mp3Sha256": "8eacd46f82ad403cec67b8a39e4b87091e7657bc87db2f236a8e819367a9bc83",
+      "text": "Un café, s’il vous plaît.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_un_cafe_svp.mp3",
+      "slowUrl": "audio/ls_un_cafe_svp_slow.mp3",
+      "bytes": 10910,
+      "characterCost": 25,
+      "requestId": "jx6ffd6r0O1RwHnrzdJO"
+    },
+    "ls_cafe_croissant": {
+      "sourceHash": "7e3d5314740fa47625dbbc783774483e12f417392f37ee1fa791664a774e5d50",
+      "mp3Sha256": "26bd325cbd96015b84a6baca930a36de41921a8e967513452a91c4b4fd707840",
+      "text": "Bonjour ! Un café et un croissant, s’il vous plaît.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_cafe_croissant.mp3",
+      "slowUrl": "audio/ls_cafe_croissant_slow.mp3",
+      "bytes": 23240,
+      "characterCost": 51,
+      "requestId": "TN2dn43nahxmOgzcu67t"
+    },
+    "ls_table_deux": {
+      "sourceHash": "2057430fc37dd380414ad3846d50c08cc0c7fc07f739ea1ec78b808a5aa10ba4",
+      "mp3Sha256": "d88caf5ab3f7267a8ab85ebef0cbea81aadc5a6d1b06744379ac6185fe892a72",
+      "text": "Une table pour deux.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_table_deux.mp3",
+      "slowUrl": "audio/ls_table_deux_slow.mp3",
+      "bytes": 10493,
+      "characterCost": 10,
+      "requestId": "hmNlQT5djki6oBv3wdRu"
+    },
+    "ls_ticket_metro": {
+      "sourceHash": "e851eaa8d250002ce938e35cde98884a5a78df7c175aaa8e00c453355eee3df0",
+      "mp3Sha256": "299607af36fd49764c1d3b9e12cdcd45887375e54b0672bb622f850cc1bbaf8f",
+      "text": "Un ticket de métro.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_ticket_metro.mp3",
+      "slowUrl": "audio/ls_ticket_metro_slow.mp3",
+      "bytes": 11328,
+      "characterCost": 19,
+      "requestId": "pc6lqsso1LaLbqBC6txR"
+    },
+    "ls_reservation": {
+      "sourceHash": "6104d2f60241e929b46d535a61b7b5e393529d3a4e54357bf43fdd0957c5b08a",
+      "mp3Sha256": "ddaa1653c884560271e0e1d14612576f722629fe0b803eaed41829092944c00a",
+      "text": "Une réservation.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_reservation.mp3",
+      "slowUrl": "audio/ls_reservation_slow.mp3",
+      "bytes": 9866,
+      "characterCost": 8,
+      "requestId": "pIaZ6GAFCFIErMGPPASO"
+    },
+    "ls_petit_dejeuner": {
+      "sourceHash": "0b53727858c04ce2658c7c3fefd0ef2011411079fd25152fb5cd88fde47330c0",
+      "mp3Sha256": "1a8500e4b61c335411d2798bb8a305ea1be38d35cfc82632cee4cc6110326336",
+      "text": "Le petit-déjeuner.",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_petit_dejeuner.mp3",
+      "slowUrl": "audio/ls_petit_dejeuner_slow.mp3",
+      "bytes": 9030,
+      "characterCost": 9,
+      "requestId": "2BDPYywNasY14HvSnBg4"
+    },
+    "ls_bonne_journee": {
+      "sourceHash": "47054ba8c8f5f026d328c3caca10b11fb216d98169de7740d33367e7e42e0afd",
+      "mp3Sha256": "c88243c3c6f543c916fa5d3fb52df75ab463b14c32f575a8bbc6aab17548249b",
+      "text": "Bonne journée !",
+      "voice": "traveler",
+      "audioUrl": "audio/ls_bonne_journee.mp3",
+      "slowUrl": "audio/ls_bonne_journee_slow.mp3",
+      "bytes": 8821,
+      "characterCost": 15,
+      "requestId": "b1y4HvtrlxzLb9mhYlK4"
     }
   }
 }

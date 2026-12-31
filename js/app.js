@@ -2,13 +2,15 @@
 // Exports pure route helpers so Node unit tests can import safely without a DOM.
 
 import {
-  SCENES, LINES, CRIB_GROUPS, getSceneById, getLineById, getReplyById,
+  SCENES, LINES, CRIB_GROUPS, LESSONS,
+  getSceneById, getLineById, getReplyById, getLessonById, getPhraseById,
 } from './scenes.js';
 import {
   NEW_PER_DAY, loadState, saveState, loadPrefs, today,
   planTodayQueue, planSceneSpeakQueue, gradeLine,
   planReplyRound, pickReplyChoices, gradeReply,
   togglePin, filterPocketItems, sceneStats, overallStats,
+  nextLesson, completeLesson, planLesson, pickMeaningChoices,
 } from './session.js';
 import {
   initAudio, unlockAudio, playClip, stopAudio, playSfx, getAudioStatus,
@@ -24,6 +26,9 @@ export function computeNextExtraNew(state, day, currentExtra = 0) {
   return Math.max(currentExtra + NEW_PER_DAY, Math.max(0, startedToday - NEW_PER_DAY) + NEW_PER_DAY);
 }
 
+const lessonNumber = (lesson) => LESSONS.indexOf(lesson) + 1;
+const lessonName = (lesson) => `Lesson ${lessonNumber(lesson)}: ${lesson.title}`;
+
 export function parseRoute(hash) {
   const clean = String(hash ?? '').replace(/^#/, '').trim();
   if (!clean || clean === '/') return { view: 'home' };
@@ -31,6 +36,10 @@ export function parseRoute(hash) {
   if (clean === '/replies/mix') return { view: 'replies-mix' };
   if (clean === '/pocket') return { view: 'pocket' };
   if (clean === '/crib') return { view: 'crib' };
+  if (clean === '/explore') return { view: 'explore' };
+
+  const lessonMatch = clean.match(/^\/lesson\/([a-z0-9]+)$/);
+  if (lessonMatch && getLessonById(lessonMatch[1])) return { view: 'lesson', lessonId: lessonMatch[1] };
 
   const sceneMatch = clean.match(/^\/scene\/([a-z0-9_]+)\/(speak|replies|pocket)$/);
   if (sceneMatch && getSceneById(sceneMatch[1])) {
@@ -48,6 +57,8 @@ export function pageTitleForRoute(route) {
   if (route.view === 'speak-today') return "Today's Speaking Queue | French Bread";
   if (route.view === 'replies-mix') return 'Catch the Reply Mix | French Bread';
   if (route.view === 'crib') return 'Pronunciation Crib | French Bread';
+  if (route.view === 'explore') return 'Six Paris Scenes | French Bread';
+  if (route.view === 'lesson') return `${lessonName(getLessonById(route.lessonId))} | French Bread`;
   if (route.view === 'pocket') {
     const s = route.sceneId ? getSceneById(route.sceneId) : null;
     return s ? `${s.titleEn} Pocket | French Bread` : 'Pocket Phrasebook | French Bread';
@@ -70,9 +81,24 @@ const esc = (str) => String(str ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
 
-const BACK_LINK = `<a class="back-link" href="#/">${icon('back')}Back to scenes</a>`;
+const HOME_LINK = `<a class="back-link" href="#/">${icon('back')}Home</a>`;
+const SCENES_LINK = `<a class="back-link" href="#/explore">${icon('back')}Back to scenes</a>`;
 
 const plaque = (scene, attrs = '') => `<span class="plaque" lang="fr"${attrs}>${esc(scene.titleFr)}</span>`;
+
+function choiceButton(choice, attr, pickedId) {
+  const answered = pickedId !== null;
+  let cls = 'btn choice-btn';
+  let mark = '';
+  if (answered && choice.correct) {
+    cls += ' is-correct';
+    mark = `${icon('check')}<span class="visually-hidden">Correct answer: </span>`;
+  } else if (answered && choice.id === pickedId) {
+    cls += ' is-wrong';
+    mark = `${icon('cross')}<span class="visually-hidden">Your answer: </span>`;
+  }
+  return `<button type="button" class="${cls}" ${attr}="${esc(choice.id)}" ${answered ? 'disabled' : ''}>${mark}<span>${esc(choice.en)}</span></button>`;
+}
 
 function bootstrap() {
   const root = document.getElementById('app');
@@ -83,6 +109,7 @@ function bootstrap() {
   let prefs = loadPrefs();
   let extraNew = 0;
 
+  let lessonSession = null; // { lessonId, steps, idx, revealed, choices, pickedId }
   let speakSession = null; // { mode: 'today'|'scene', sceneId, queue, idx, totalInitial, revealed, doneCount, micState }
   let replySession = null; // { mode: 'mix'|'scene', sceneId, queue, idx, choices, showFrench, pickedId, seed }
   let pocketState = { sceneId: 'all', speaker: 'all', pinnedOnly: false, query: '' };
@@ -120,30 +147,64 @@ function bootstrap() {
   }
 
   function renderHome() {
-    const dueQueue = planTodayQueue(state, today(), extraNew);
+    const lesson = nextLesson(state);
+    const due = planTodayQueue(state, today(), extraNew).length;
     const totals = overallStats(state);
     const audio = getAudioStatus();
-    const offlineBanner = audio.mp3Count > 0
-      ? `<p class="offline-note">${audio.mp3Count} studio clips loaded.${audio.staleCount ? ` ${audio.staleCount} flagged stale.` : ''} <a href="check.html">Save for offline Paris use</a></p>`
-      : '';
+    const doneCount = Object.keys(state.lessons).length;
+    const intro = doneCount === 0
+      ? 'New to French? Lesson 1 teaches you every phrase before it asks you to say it.'
+      : lesson
+        ? `${doneCount} of ${LESSONS.length} lessons done.`
+        : `All ${LESSONS.length} lessons done. ${totals.sticking} of ${totals.totalLines} lines sticking.`;
+    const actions = lesson
+      ? `<a class="btn btn-primary" href="#/lesson/${lesson.id}">Start lesson ${lessonNumber(lesson)}</a>
+         ${due > 0 ? `<a class="btn btn-secondary" href="#/speak/today">Revise ${due} ${due === 1 ? 'line' : 'lines'}</a>` : ''}`
+      : `<a class="btn btn-primary" href="#/speak/today">${due > 0 ? `Practise today’s ${due}` : 'Open today’s practice'}</a>
+         <a class="btn btn-secondary" href="#/replies/mix">Catch replies mix</a>`;
 
     root.innerHTML = `
       <section class="home-top" aria-labelledby="main-title">
         <div>
-          <h1 id="main-title" tabindex="-1">Paris conversations</h1>
-          <p class="muted tabular">${dueQueue.length > 0
-            ? `${dueQueue.length} lines ready for today. ${totals.sticking} of ${totals.totalLines} sticking.`
-            : `Today’s queue is done. ${totals.sticking} of ${totals.totalLines} lines sticking.`}</p>
+          <h1 id="main-title" tabindex="-1">Learn French for Paris</h1>
+          <p class="muted">${intro}</p>
         </div>
-        <div class="home-actions">
-          <a class="btn btn-primary" href="#/speak/today">${dueQueue.length > 0 ? `Start today’s ${dueQueue.length} lines` : 'Open today’s queue'}</a>
-          <a class="btn btn-secondary" href="#/replies/mix">Catch replies mix</a>
-        </div>
-        ${offlineBanner}
+        <div class="home-actions">${actions}</div>
       </section>
 
-      <section class="page-section" aria-labelledby="scenes-heading">
-        <h2 id="scenes-heading">Six Paris scenes</h2>
+      <section class="page-section" aria-labelledby="lessons-heading">
+        <h2 id="lessons-heading">Eight short lessons</h2>
+        <ol class="lesson-path">
+          ${LESSONS.map((l) => {
+            const done = l.id in state.lessons;
+            return `
+              <li><a class="lesson-stop${done ? ' is-done' : ''}" href="#/lesson/${l.id}"${l === lesson ? ' aria-current="step"' : ''}>
+                <span class="lesson-num">${done ? `${icon('check')}<span class="visually-hidden">Done: </span>` : lessonNumber(l)}</span>
+                <span>${esc(l.title)}</span>
+              </a></li>
+            `;
+          }).join('')}
+        </ol>
+      </section>
+
+      <div class="page-section home-more">
+        <a class="btn btn-quiet btn-wide" href="#/explore">Explore all six Paris scenes</a>
+        ${audio.mp3Count > 0
+          ? `<p class="offline-note">${audio.mp3Count} studio clips loaded.${audio.staleCount ? ` ${audio.staleCount} flagged stale.` : ''} <a href="check.html">Save for offline Paris use</a></p>`
+          : ''}
+      </div>
+    `;
+  }
+
+  function renderExplore() {
+    const totals = overallStats(state);
+    root.innerHTML = `
+      <div class="view-top">
+        ${HOME_LINK}
+        <a class="btn btn-secondary" href="#/replies/mix">Catch replies mix</a>
+      </div>
+      <section aria-labelledby="main-title">
+        <h1 id="main-title" tabindex="-1">Six Paris scenes</h1>
         <div class="scene-grid">
           ${SCENES.map((s) => {
             const st = sceneStats(state, s.id);
@@ -195,6 +256,171 @@ function bootstrap() {
     `;
   }
 
+  function startLesson(lessonId) {
+    lessonSession = {
+      lessonId, steps: planLesson(lessonId), idx: 0, revealed: false, choices: [], pickedId: null,
+    };
+    enterLessonStep();
+  }
+
+  function enterLessonStep() {
+    const ls = lessonSession;
+    const step = ls.steps[ls.idx];
+    ls.revealed = false;
+    ls.pickedId = null;
+    if (!step) {
+      persistState(completeLesson(state, ls.lessonId, today()));
+      renderLesson();
+      playSfx('complete', prefs.sfx);
+      return;
+    }
+    if (step.kind === 'recognise') ls.choices = pickMeaningChoices(step.id, ls.lessonId, ls.idx + 1);
+    renderLesson();
+    if (step.kind !== 'say') {
+      playClip(step.id, { text: getPhraseById(step.id).ttsText, slow: step.kind === 'repeat' });
+    }
+  }
+
+  function renderLessonDone(lesson) {
+    const next = nextLesson(state);
+    root.innerHTML = `
+      <div class="view-top">${HOME_LINK}</div>
+      <section class="practice-card done-card">
+        <h1 id="main-title" tabindex="-1">Lesson ${lessonNumber(lesson)} complete</h1>
+        <p class="muted">You can now say:</p>
+        <ul class="learned-list">
+          ${lesson.phrases.map(getPhraseById).map((p) => `<li><strong lang="fr">${esc(p.fr)}</strong> <span class="small muted">${esc(p.en)}</span></li>`).join('')}
+        </ul>
+        <div class="btn-row">
+          ${next
+            ? `<a class="btn btn-primary" href="#/lesson/${next.id}">Start lesson ${lessonNumber(next)}</a><a class="btn btn-secondary" href="#/">Home</a>`
+            : '<a class="btn btn-primary" href="#/">Home</a>'}
+        </div>
+      </section>
+    `;
+  }
+
+  function renderLesson() {
+    const ls = lessonSession;
+    const lesson = getLessonById(ls.lessonId);
+    const step = ls.steps[ls.idx];
+    if (!step) {
+      renderLessonDone(lesson);
+      return;
+    }
+    const phrase = getPhraseById(step.id);
+    const teaching = step.kind === 'listen' || step.kind === 'repeat';
+    const answered = ls.revealed || ls.pickedId !== null;
+    const play = (slow, cls) => `<button type="button" class="btn ${cls}" data-lesson="${slow ? 'slow' : 'play'}">${slow ? 'Slow' : `${icon('listen')}Listen`}</button>`;
+    const french = (tag) => `
+      <${tag} class="french-main" lang="fr">${esc(phrase.fr)}</${tag}>
+      <p class="phonetic">${esc(phrase.phonetic)}</p>
+    `;
+    const next = (label) => `<div class="next-bar"><button type="button" class="btn btn-primary btn-wide" data-lesson="next">${label}</button></div>`;
+
+    let body;
+    if (teaching) {
+      body = `
+        <h1 id="main-title" tabindex="-1" class="step-title">${step.kind === 'listen' ? 'Listen' : 'Say it with the voice'}</h1>
+        <p class="muted">${step.kind === 'listen'
+          ? 'Nothing to answer yet. Play it as often as you like.'
+          : 'Say it aloud with the slow voice, then at normal speed.'}</p>
+        <div class="french-reveal">
+          ${french('div')}
+          <p><strong>${esc(phrase.en)}</strong></p>
+          <div class="btn-row">${step.kind === 'listen'
+            ? play(false, 'btn-secondary') + play(true, 'btn-quiet')
+            : play(true, 'btn-secondary') + play(false, 'btn-quiet')}</div>
+        </div>
+        ${ls.idx < 2 ? '<p class="etiquette-note">The line under the French shows how to say it. Say the CAPITALS a little more strongly.</p>' : ''}
+        ${step.kind === 'listen' && phrase.etiquette ? `<p class="etiquette-note">${esc(phrase.etiquette)}</p>` : ''}
+        ${next(step.kind === 'listen' ? 'Next' : 'I said it')}
+      `;
+    } else if (step.kind === 'recognise') {
+      const ok = ls.pickedId === phrase.id;
+      body = `
+        <h1 id="main-title" tabindex="-1" class="step-title">What does this mean?</h1>
+        ${answered ? `<div class="french-reveal">${french('div')}</div>` : ''}
+        <div class="btn-row">${play(false, 'btn-secondary')}${play(true, 'btn-quiet')}</div>
+        <div class="choices-grid" role="group" aria-label="Choose the meaning">
+          ${ls.choices.map((c) => choiceButton(c, 'data-lesson-choice', ls.pickedId)).join('')}
+        </div>
+        ${answered && !ok ? '<p class="muted">You will hear this one again soon.</p>' : ''}
+        ${answered ? next('Next') : ''}
+      `;
+    } else {
+      body = `
+        <p class="muted">How do you say this in French?</p>
+        <h1 id="main-title" tabindex="-1" class="prompt-en${answered ? ' is-answered' : ''}">“${esc(phrase.en)}”</h1>
+        ${answered ? `
+          <div class="french-reveal">
+            ${french('div')}
+            <div class="btn-row">${play(false, 'btn-secondary')}${play(true, 'btn-quiet')}</div>
+          </div>
+          <div class="next-bar grade-row">
+            <button type="button" class="btn btn-secondary" data-lesson="shaky">Still shaky</button>
+            <button type="button" class="btn btn-primary" data-lesson="got-it">${icon('check')}Got it</button>
+          </div>
+        ` : `
+          <div class="stack-tight">
+            <p>Say it aloud first, then check.</p>
+            <button type="button" class="btn btn-primary btn-wide" data-lesson="reveal">Check French</button>
+          </div>
+        `}
+      `;
+    }
+
+    root.innerHTML = `
+      <div class="view-top">
+        ${HOME_LINK}
+        <span class="progress-line">${esc(lesson.title)}, ${ls.idx + 1} of ${ls.steps.length}</span>
+      </div>
+      <article class="practice-card${answered ? ' is-answered' : ''}" data-step="${step.kind}">
+        <div class="practice-body">${body}</div>
+      </article>
+    `;
+  }
+
+  function advanceLesson(repeatStep = null) {
+    const ls = lessonSession;
+    if (repeatStep) ls.steps.splice(Math.min(ls.idx + 3, ls.steps.length), 0, repeatStep);
+    stopAudio();
+    ls.idx += 1;
+    enterLessonStep();
+  }
+
+  function onLessonClick(btn) {
+    const ls = lessonSession;
+    const step = ls.steps[ls.idx];
+    if (!step) return;
+    const phrase = getPhraseById(step.id);
+    const action = btn.dataset.lesson;
+    if (btn.dataset.lessonChoice) {
+      if (ls.pickedId !== null) return;
+      ls.pickedId = btn.dataset.lessonChoice;
+      const ok = ls.pickedId === step.id;
+      playSfx(ok ? 'chime' : 'soft', prefs.sfx);
+      announce(ok ? 'Correct.' : `That means ${phrase.en}`);
+      renderLesson();
+    } else if (action === 'play' || action === 'slow') {
+      triggerPlay(phrase.id, phrase.ttsText, action === 'slow');
+    } else if (action === 'reveal') {
+      ls.revealed = true;
+      renderLesson();
+      triggerPlay(phrase.id, phrase.ttsText, false);
+    } else if (action === 'next') {
+      unlockAudio();
+      advanceLesson(ls.pickedId !== null && ls.pickedId !== step.id ? step : null);
+    } else if (action === 'got-it' || action === 'shaky') {
+      const good = action === 'got-it';
+      unlockAudio();
+      persistState(gradeLine(state, step.id, good, today()));
+      playSfx(good ? 'chime' : 'soft', prefs.sfx);
+      announce(good ? 'Marked as got it.' : 'You will practise this again soon.');
+      advanceLesson(good ? null : step);
+    }
+  }
+
   function startSpeak(mode, sceneId = null) {
     clearEcho();
     const queue = mode === 'today'
@@ -219,22 +445,29 @@ function bootstrap() {
     const scene = speakSession.sceneId ? getSceneById(speakSession.sceneId) : null;
     const heading = isToday ? 'Your turn today' : `${scene.titleEn} speaking`;
 
+    const backLink = isToday ? HOME_LINK : SCENES_LINK;
+
     if (speakSession.idx >= speakSession.queue.length) {
-      const hasUnseen = isToday && LINES.some((l) => !state.lines[l.id]);
+      const lesson = isToday ? nextLesson(state) : null;
+      const hasUnseen = isToday && !lesson && LINES.some((l) => !state.lines[l.id]);
+      const nothingDue = isToday && speakSession.queue.length === 0;
       root.innerHTML = `
         <div class="view-top">
-          ${BACK_LINK}
+          ${backLink}
         </div>
         <section class="practice-card done-card">
-          <h1 id="main-title" tabindex="-1">${isToday ? 'Queue complete' : `${esc(scene.titleEn)} complete`}</h1>
-          <p class="muted">${isToday
+          <h1 id="main-title" tabindex="-1">${nothingDue ? 'Nothing to revise yet' : isToday ? 'Practice complete' : `${esc(scene.titleEn)} complete`}</h1>
+          <p class="muted">${nothingDue
+            ? 'Phrases you have learned come back here just before you forget them.'
+            : isToday
             ? 'Nice work. Those lines will come back right before you forget them.'
             : 'You rehearsed every line in this scene and saved your progress.'}</p>
           <div class="btn-row">
             ${hasUnseen
               ? '<button type="button" class="btn btn-primary" data-speak="more">Learn 5 more lines</button>'
               : ''}
-            <a class="btn ${hasUnseen ? 'btn-secondary' : 'btn-primary'}" href="#/">Back to scenes</a>
+            ${lesson ? `<a class="btn btn-primary" href="#/lesson/${lesson.id}">Start lesson ${lessonNumber(lesson)}</a>` : ''}
+            <a class="btn ${hasUnseen || lesson ? 'btn-secondary' : 'btn-primary'}" href="${isToday ? '#/' : '#/explore'}">${isToday ? 'Home' : 'Back to scenes'}</a>
             ${!isToday ? `<button type="button" class="btn btn-quiet" data-speak="restart">Rehearse scene again</button>` : ''}
           </div>
         </section>
@@ -245,6 +478,9 @@ function bootstrap() {
 
     const lineId = speakSession.queue[speakSession.idx];
     const line = getLineById(lineId);
+    // A line met for the first time in daily practice is taught, not tested.
+    const isNew = isToday && !state.lines[lineId];
+    if (isNew) speakSession.revealed = true;
     const lineScene = getSceneById(line.sceneId);
     const reply = getReplyById(line.replyId);
     const micOk = isMicSupported();
@@ -252,7 +488,7 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        ${BACK_LINK}
+        ${backLink}
         <span class="progress-line">${isToday ? `${esc(heading)}, ` : ''}${speakSession.idx + 1} of ${speakSession.queue.length}</span>
       </div>
       <article class="practice-card${speakSession.revealed ? ' is-answered' : ''}">
@@ -262,6 +498,7 @@ function bootstrap() {
             <h1 id="main-title" tabindex="-1" class="prompt-en${speakSession.revealed ? ' is-answered' : ''}">“${esc(line.en)}”</h1>
             <p class="muted small prompt-context">${esc(line.context)}</p>
           </div>
+          ${isNew ? '<p><strong>New phrase.</strong> Listen, then say it aloud.</p>' : ''}
           ${line.etiquette ? `<p class="etiquette-note">${esc(line.etiquette)}</p>` : ''}
 
           ${speakSession.revealed ? `
@@ -352,7 +589,7 @@ function bootstrap() {
     if (replySession.idx >= replySession.queue.length) {
       root.innerHTML = `
         <div class="view-top">
-          ${BACK_LINK}
+          ${SCENES_LINK}
         </div>
         <section class="practice-card done-card">
           <h1 id="main-title" tabindex="-1">${isMix ? 'Reply round finished' : `${esc(scene.titleEn)} replies finished`}</h1>
@@ -361,7 +598,7 @@ function bootstrap() {
             ${isMix
               ? '<button type="button" class="btn btn-primary" data-reply="more">Play 8 more</button>'
               : '<button type="button" class="btn btn-primary" data-reply="restart">Replay scene</button>'}
-            <a class="btn btn-secondary" href="#/">Back to scenes</a>
+            <a class="btn btn-secondary" href="#/explore">Back to scenes</a>
           </div>
         </section>
       `;
@@ -378,7 +615,7 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        ${BACK_LINK}
+        ${SCENES_LINK}
         <span class="progress-line">${replySession.idx + 1} of ${replySession.queue.length}</span>
       </div>
       <article class="practice-card${answered ? ' is-answered' : ''}">
@@ -397,20 +634,7 @@ function bootstrap() {
             ${!answered ? `<button type="button" class="btn btn-quiet" data-reply="toggle-fr" aria-pressed="${replySession.showFrench ? 'true' : 'false'}">${replySession.showFrench ? 'Hide French' : 'Show French'}</button>` : ''}
           </div>
           <div class="choices-grid" role="group" aria-label="Choose the meaning">
-            ${replySession.choices.map((c) => {
-              let cls = 'btn choice-btn';
-              let mark = '';
-              if (answered) {
-                if (c.correct) {
-                  cls += ' is-correct';
-                  mark = `${icon('check')}<span class="visually-hidden">Correct answer: </span>`;
-                } else if (c.id === replySession.pickedId) {
-                  cls += ' is-wrong';
-                  mark = `${icon('cross')}<span class="visually-hidden">Your answer: </span>`;
-                }
-              }
-              return `<button type="button" class="${cls}" data-reply-choice="${esc(c.id)}" ${answered ? 'disabled' : ''}>${mark}<span>${esc(c.en)}</span></button>`;
-            }).join('')}
+            ${replySession.choices.map((c) => choiceButton(c, 'data-reply-choice', replySession.pickedId)).join('')}
           </div>
           ${answered ? `
             <p class="feedback-msg ${pickedCorrect ? 'is-ok' : 'is-err'}">${pickedCorrect ? 'Spot on.' : `That means: ${esc(reply.en)}`}</p>
@@ -477,7 +701,7 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        ${BACK_LINK}
+        ${HOME_LINK}
       </div>
       <h1 id="main-title" tabindex="-1">Pocket phrasebook</h1>
       <div class="pocket-controls">
@@ -515,7 +739,7 @@ function bootstrap() {
     const activeGroup = CRIB_GROUPS.find((g) => g.id === cribTab) ?? CRIB_GROUPS[0];
     root.innerHTML = `
       <div class="view-top">
-        ${BACK_LINK}
+        ${HOME_LINK}
       </div>
       <h1 id="main-title" tabindex="-1">Pronunciation crib</h1>
       <p class="muted">Four quick sound rules so spoken French clicks faster in Paris.</p>
@@ -551,6 +775,7 @@ function bootstrap() {
     stopAudio();
     stopAll();
     activeMic = null;
+    lessonSession = null;
     speakSession = null;
     replySession = null;
     state = loadState();
@@ -558,10 +783,12 @@ function bootstrap() {
     const route = parseRoute(window.location.hash);
     document.title = pageTitleForRoute(route);
     syncNav(route);
-    document.body.classList.toggle('is-practice', /^(speak|replies)-/.test(route.view));
+    document.body.classList.toggle('is-practice', /^(lesson$|speak-|replies-)/.test(route.view));
     window.scrollTo(0, 0);
 
     if (route.view === 'home') renderHome();
+    else if (route.view === 'explore') renderExplore();
+    else if (route.view === 'lesson') startLesson(route.lessonId);
     else if (route.view === 'speak-today') startSpeak('today');
     else if (route.view === 'speak-scene') startSpeak('scene', route.sceneId);
     else if (route.view === 'replies-mix') startReplies('mix');
@@ -589,6 +816,11 @@ function bootstrap() {
         b.setAttribute('aria-expanded', open ? 'true' : 'false');
         b.closest('.scene-card').classList.toggle('is-open', open);
       });
+      return;
+    }
+
+    if (lessonSession && (btn.dataset.lesson || btn.dataset.lessonChoice)) {
+      onLessonClick(btn);
       return;
     }
 
@@ -790,7 +1022,7 @@ function bootstrap() {
 
   window.addEventListener('hashchange', renderCurrentRoute);
   phone.addEventListener?.('change', () => {
-    if (parseRoute(window.location.hash).view === 'home') renderHome();
+    if (parseRoute(window.location.hash).view === 'explore') renderExplore();
   });
 
   initAudio().then(() => {

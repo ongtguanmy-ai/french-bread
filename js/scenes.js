@@ -1333,6 +1333,124 @@ export const CRIB_GROUPS = Object.freeze([
   },
 ]);
 
+// First words and building blocks for the beginner lessons. cr_* entries reuse crib recordings.
+export const STARTERS = Object.freeze([
+  { id: 'cr_bonjour_careful', fr: 'Bonjour', ttsText: 'bonjour', en: 'Hello', phonetic: 'bohn-ZHOOR', voice: 'traveler' },
+  { id: 'cr_merci', fr: 'Merci', ttsText: 'merci', en: 'Thank you', phonetic: 'mair-SEE', voice: 'traveler' },
+  { id: 'ls_svp', fr: 'S’il vous plaît', ttsText: 'S’il vous plaît.', en: 'Please', phonetic: 'seel voo PLEH', voice: 'traveler' },
+  { id: 'ls_oui_merci', fr: 'Oui, merci', ttsText: 'Oui, merci.', en: 'Yes, thank you', phonetic: 'wee, mair-SEE', voice: 'traveler' },
+  { id: 'ls_non_merci', fr: 'Non, merci', ttsText: 'Non, merci.', en: 'No, thank you', phonetic: 'nohn, mair-SEE', voice: 'traveler' },
+  { id: 'ls_au_revoir', fr: 'Au revoir', ttsText: 'Au revoir.', en: 'Goodbye', phonetic: 'oh ruh-VWAHR', voice: 'traveler' },
+  { id: 'cr_oi', fr: 'Excusez-moi', ttsText: 'excusez-moi', en: 'Excuse me', phonetic: 'eks-koo-zay MWAH', voice: 'traveler' },
+  { id: 'ls_un_cafe', fr: 'Un café', ttsText: 'Un café.', en: 'A coffee', phonetic: 'uhn ka-FAY', voice: 'traveler' },
+  { id: 'cr_croissant', fr: 'Un croissant', ttsText: 'un croissant', en: 'A croissant', phonetic: 'uhn kwah-SAHN', voice: 'traveler' },
+  { id: 'ls_un_cafe_svp', fr: 'Un café, s’il vous plaît.', ttsText: 'Un café, s’il vous plaît.', en: 'A coffee, please.', phonetic: 'uhn ka-FAY, seel voo PLEH', voice: 'traveler' },
+  { id: 'ls_cafe_croissant', fr: 'Bonjour ! Un café et un croissant, s’il vous plaît.', ttsText: 'Bonjour ! Un café et un croissant, s’il vous plaît.', en: 'Hello! A coffee and a croissant, please.', phonetic: 'bohn-ZHOOR! uhn ka-FAY ay uhn kwah-SAHN, seel voo PLEH', voice: 'traveler' },
+  { id: 'ls_table_deux', fr: 'Une table pour deux', ttsText: 'Une table pour deux.', en: 'A table for two', phonetic: 'oon TAH-bluh poor DUH', voice: 'traveler' },
+  { id: 'ls_ticket_metro', fr: 'Un ticket de métro', ttsText: 'Un ticket de métro.', en: 'A Metro ticket', phonetic: 'uhn tee-KEH duh may-TROH', voice: 'traveler' },
+  { id: 'ls_reservation', fr: 'Une réservation', ttsText: 'Une réservation.', en: 'A reservation', phonetic: 'oon ray-zair-vah-SYOHN', voice: 'traveler' },
+  { id: 'ls_petit_dejeuner', fr: 'Le petit-déjeuner', ttsText: 'Le petit-déjeuner.', en: 'Breakfast', phonetic: 'luh puh-tee day-zhuh-NAY', voice: 'traveler' },
+  { id: 'ls_bonne_journee', fr: 'Bonne journée !', ttsText: 'Bonne journée !', en: 'Have a good day!', phonetic: 'bun zhoor-NAY', voice: 'traveler' },
+]);
+
+// Taught in this order; phrase ids are STARTERS or LINES.
+export const LESSONS = Object.freeze([
+  {
+    id: 'l1',
+    title: 'First words',
+    phrases: [
+      'cr_bonjour_careful',
+      'cr_merci',
+      'ls_svp',
+      'ls_oui_merci',
+      'ls_non_merci',
+      'ls_au_revoir',
+    ],
+  },
+  {
+    id: 'l2',
+    title: 'Getting unstuck',
+    phrases: [
+      'cr_oi',
+      's6_parlez_anglais',
+      's6_comprends_pas',
+      's6_plus_lentement',
+      's6_repeter',
+    ],
+  },
+  {
+    id: 'l3',
+    title: 'Bakery',
+    phrases: [
+      'ls_un_cafe',
+      'ls_un_cafe_svp',
+      'cr_croissant',
+      'ls_cafe_croissant',
+      's1_a_emporter',
+      's1_par_carte',
+    ],
+  },
+  {
+    id: 'l4',
+    title: 'Bistro',
+    phrases: [
+      'ls_table_deux',
+      's2_bonjour_table',
+      's2_la_carte',
+      's2_carafe_eau',
+      's2_laddition',
+      's2_toilettes',
+    ],
+  },
+  {
+    id: 'l5',
+    title: 'Metro',
+    phrases: [
+      'ls_ticket_metro',
+      's3_bonjour_ticket',
+      's3_pour_aller_louvre',
+      's3_sortie',
+      's3_prochain_arret',
+      's3_je_descends',
+    ],
+  },
+  {
+    id: 'l6',
+    title: 'Shops & museums',
+    phrases: [
+      's4_bonjour_regarde',
+      's4_combien_coute',
+      's4_vais_prendre',
+      's4_billet_musee',
+      's4_heure_fermeture',
+    ],
+  },
+  {
+    id: 'l7',
+    title: 'Hotel',
+    phrases: [
+      'ls_reservation',
+      's5_bonjour_reservation',
+      'ls_petit_dejeuner',
+      's5_petit_dejeuner',
+      's5_wifi',
+      's5_bagages',
+    ],
+  },
+  {
+    id: 'l8',
+    title: 'Small talk',
+    phrases: [
+      's6_un_peu_francais',
+      's6_court_sejour',
+      's6_quartier_magnifique',
+      'ls_bonne_journee',
+      's1_bonne_journee',
+      's6_au_revoir',
+    ],
+  },
+]);
+
 const SCENE_MAP = new Map(SCENES.map((s) => [s.id, s]));
 const LINE_MAP = new Map(LINES.map((l) => [l.id, l]));
 const REPLY_MAP = new Map(REPLIES.map((r) => [r.id, r]));
@@ -1347,6 +1465,16 @@ export function getLineById(id) {
 
 export function getReplyById(id) {
   return REPLY_MAP.get(id) ?? null;
+}
+
+const PHRASE_MAP = new Map([...LINES, ...STARTERS].map((p) => [p.id, p]));
+
+export function getLessonById(id) {
+  return LESSONS.find((l) => l.id === id) ?? null;
+}
+
+export function getPhraseById(id) {
+  return PHRASE_MAP.get(id) ?? null;
 }
 
 export function getAllAudioClips() {
@@ -1391,6 +1519,19 @@ export function getAllAudioClips() {
           kind: 'crib',
         });
       }
+    }
+  }
+
+  for (const s of STARTERS) {
+    if (!seen.has(s.id)) {
+      seen.add(s.id);
+      clips.push({
+        id: s.id,
+        text: s.ttsText.normalize('NFC'),
+        voice: s.voice,
+        sceneId: 'lessons',
+        kind: 'lesson',
+      });
     }
   }
 
