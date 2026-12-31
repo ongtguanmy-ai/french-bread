@@ -1,0 +1,243 @@
+#!/usr/bin/env python3
+"""Playwright E2E smoke test suite for French Bread at both / and /french-bread/."""
+
+from __future__ import annotations
+
+import functools
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import mimetypes
+from pathlib import Path
+import sys
+import threading
+from urllib.parse import urlsplit
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parent.parent
+mimetypes.add_type("application/javascript", ".js")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
+mimetypes.add_type("font/woff2", ".woff2")
+
+
+class SubpathHandler(SimpleHTTPRequestHandler):
+    def translate_path(self, path: str) -> str:
+        clean = urlsplit(path).path
+        if clean == "/french-bread":
+            clean = "/"
+        elif clean.startswith("/french-bread/"):
+            clean = clean[len("/french-bread"):]
+        return super().translate_path(clean)
+
+    def log_message(self, format: str, *args) -> None:
+        pass
+
+
+def start_server() -> tuple[ThreadingHTTPServer, int]:
+    handler = functools.partial(SubpathHandler, directory=str(ROOT))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), handler)
+    port = server.server_address[1]
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    return server, port
+
+
+def assert_no_overflow(page, label: str) -> None:
+    metrics = page.evaluate(
+        "() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })"
+    )
+    assert metrics["sw"] <= metrics["cw"] + 1, f"Horizontal overflow on {label}: {metrics}"
+
+
+def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
+    checks = 0
+    for vp_name, vp in (("mobile", {"width": 390, "height": 844}), ("desktop", {"width": 1280, "height": 800})):
+        context = browser.new_context(viewport=vp, color_scheme="light")
+        page = context.new_page()
+        console_errors: list[str] = []
+        page_errors: list[str] = []
+        bad_responses: list[str] = []
+
+        page.on("console", lambda m: console_errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: page_errors.append(str(e)))
+        page.on("response", lambda r: bad_responses.append(f"{r.status} {r.url}") if r.status >= 400 and "favicon" not in r.url else None)
+
+        # 1. Home load + fonts + overflow
+        page.goto(f"{base_url}index.html#/", wait_until="networkidle")
+        page.wait_for_selector("h1#main-title")
+        page.evaluate("() => document.fonts.ready")
+        loaded_fonts = page.evaluate(
+            "() => [...document.fonts].filter(f => f.status === 'loaded').map(f => f.family)"
+        )
+        assert any("Playfair Display" in f for f in loaded_fonts), f"Playfair not loaded: {loaded_fonts}"
+        assert any("Plus Jakarta Sans" in f for f in loaded_fonts), f"Plus Jakarta not loaded: {loaded_fonts}"
+        assert_no_overflow(page, f"{prefix_label}/{vp_name}/home-day")
+        checks += 1
+
+        # 2. Theme toggle: light -> dark (persists reload) -> light (reverts system default)
+        page.click(".theme-toggle")
+        assert page.get_attribute("html", "data-theme") == "dark"
+        assert page.get_attribute('meta[name="color-scheme"]', "content") == "dark"
+        assert page.evaluate("() => localStorage.getItem('frb1-theme')") == "dark"
+        assert_no_overflow(page, f"{prefix_label}/{vp_name}/home-night")
+        page.reload(wait_until="networkidle")
+        assert page.get_attribute("html", "data-theme") == "dark"
+        page.click(".theme-toggle")
+        assert page.get_attribute("html", "data-theme") == "light"
+        assert page.evaluate("() => localStorage.getItem('frb1-theme')") is None
+        assert page.get_attribute('meta[name="color-scheme"]', "content") == "light dark"
+        checks += 1
+
+        if vp_name == "mobile":
+            # 3. Speak flow: Today 5 lines -> finish -> Learn 5 more lines -> opens 5 more
+            page.goto(f"{base_url}index.html#/speak/today", wait_until="networkidle")
+            for i in range(5):
+                page.wait_for_selector('[data-speak="reveal"]')
+                assert_no_overflow(page, f"{prefix_label}/speak-prompt-{i}")
+                page.click('[data-speak="reveal"]')
+                page.wait_for_selector('.french-main[lang="fr"]')
+                assert page.locator(".reply-strip").count() == 1
+                assert_no_overflow(page, f"{prefix_label}/speak-reveal-{i}")
+                page.click('[data-speak="got-it"]')
+            page.wait_for_selector('[data-speak="more"]')
+            assert "Learn 5 more lines" in page.text_content('[data-speak="more"]')
+            page.click('[data-speak="more"]')
+            page.wait_for_selector('[data-speak="reveal"]')
+            assert "1 of 5" in (page.text_content(".progress-line") or "")
+            checks += 1
+
+            # 4. Scene free-play: s1 lets learner navigate all 10 lines freely
+            page.goto(f"{base_url}index.html#/scene/s1/speak", wait_until="networkidle")
+            assert "1 of 10" in (page.text_content(".progress-line") or "")
+            for _ in range(10):
+                page.click('[data-speak="reveal"]')
+                page.click('[data-speak="got-it"]')
+            assert "complete" in (page.text_content("h1#main-title") or "").lower()
+            checks += 1
+
+            # 5. Catch the Reply Mix: scene badge hidden until answered
+            page.goto(f"{base_url}index.html#/replies/mix", wait_until="networkidle")
+            page.wait_for_selector("[data-reply-choice]")
+            assert page.locator("[data-scene-badge]").count() == 0, "Mix leaked scene badge before answer!"
+            page.click('[data-reply="toggle-fr"]')
+            page.wait_for_selector('.french-main[lang="fr"]')
+            page.locator("[data-reply-choice]").first.click()
+            page.wait_for_selector("[data-scene-badge]")
+            assert page.locator('[data-reply="next"]').count() == 1
+            assert_no_overflow(page, f"{prefix_label}/replies-answered")
+            checks += 1
+
+            # 6. Pocket Phrasebook: 84 -> 60/24 speaker filter, accent-insensitive search, pin persistence
+            page.goto(f"{base_url}index.html#/pocket", wait_until="networkidle")
+            assert page.locator("[data-pocket-item]").count() == 84
+            page.click('[data-speaker="traveler"]')
+            assert page.locator("[data-pocket-item]").count() == 60
+            page.click('[data-speaker="local"]')
+            assert page.locator("[data-pocket-item]").count() == 24
+            page.click('[data-speaker="all"]')
+            page.fill("#pocket-search", "cafe")
+            assert page.locator('[data-pocket-item="s1_bonjour_cafe"]').count() == 1
+            page.click('[data-pocket-pin="s1_bonjour_cafe"]')
+            page.reload(wait_until="networkidle")
+            page.click('[data-scene-filter="pinned"]')
+            assert page.locator('[data-pocket-item="s1_bonjour_cafe"]').count() == 1
+            assert_no_overflow(page, f"{prefix_label}/pocket")
+            checks += 1
+
+            # 7. Pronunciation Crib: 4 tabs via click and ArrowRight
+            page.goto(f"{base_url}index.html#/crib", wait_until="networkidle")
+            assert page.locator('[role="tab"]').count() == 4
+            assert page.get_attribute("#tab-silent", "aria-selected") == "true"
+            page.focus("#tab-silent")
+            page.keyboard.press("ArrowRight")
+            assert page.get_attribute("#tab-nasal", "aria-selected") == "true"
+            page.click("#tab-vowels")
+            assert page.get_attribute("#tab-vowels", "aria-selected") == "true"
+            page.click("#tab-liaisons")
+            assert page.get_attribute("#tab-liaisons", "aria-selected") == "true"
+            assert_no_overflow(page, f"{prefix_label}/crib")
+            checks += 1
+
+            # 8. check.html: invalid backup safe, valid backup round-trip, native dialog Cancel & Reset
+            page.goto(f"{base_url}check.html", wait_until="networkidle")
+            assert_no_overflow(page, f"{prefix_label}/check")
+            valid_code = page.input_value("#backup-export")
+            assert valid_code.startswith("FRB1.")
+            page.fill("#backup-import", "FRB1.invalid!!!")
+            page.click("#restore-backup-btn")
+            assert "kept safe" in (page.text_content("#backup-feedback") or "")
+            assert page.input_value("#backup-export") == valid_code
+
+            page.click("#open-reset-btn")
+            cancel_focused = page.evaluate("() => document.activeElement?.value")
+            assert cancel_focused == "cancel", f"expected Cancel autofocus, got {cancel_focused}"
+            page.keyboard.press("Escape")
+            assert page.input_value("#backup-export") == valid_code
+
+            page.click("#open-reset-btn")
+            page.click('#reset-dialog button[value="reset"]')
+            page.wait_for_function(
+                "() => (document.querySelector('#backup-feedback')?.textContent || '').includes('has been reset')"
+            )
+            assert page.evaluate("() => JSON.parse(localStorage.getItem('frb1-state')).pins.length") == 0
+
+            page.fill("#backup-import", valid_code)
+            page.click("#restore-backup-btn")
+            assert "restored" in (page.text_content("#backup-feedback") or "")
+            assert page.evaluate("() => JSON.parse(localStorage.getItem('frb1-state')).pins.includes('s1_bonjour_cafe')")
+            checks += 1
+
+            # 9. Service Worker cache isolation (fresh context before sw.js has ever registered)
+            sw_ctx = browser.new_context(viewport=vp, color_scheme="light")
+            sw_page = sw_ctx.new_page()
+            sw_page.goto(f"{base_url}manifest.webmanifest", wait_until="networkidle")
+            sw_result = sw_page.evaluate(
+                """async () => {
+                  if (!('serviceWorker' in navigator) || !('caches' in window)) return { skipped: true };
+                  await caches.open('spanish-latte-keep-me');
+                  await caches.open('my-greek-god-keep-me');
+                  await caches.open('french-bread-shell-stale');
+                  await navigator.serviceWorker.register('./sw.js');
+                  await navigator.serviceWorker.ready;
+                  for (let i = 0; i < 30; i++) {
+                    const keys = await caches.keys();
+                    if (!keys.includes('french-bread-shell-stale') && keys.some(k => k.startsWith('french-bread-shell-'))) {
+                      return { keys };
+                    }
+                    await new Promise(r => setTimeout(r, 100));
+                  }
+                  return { keys: await caches.keys() };
+                }"""
+            )
+            sw_ctx.close()
+            if not sw_result.get("skipped"):
+                keys = sw_result["keys"]
+                assert "spanish-latte-keep-me" in keys, f"spanish-latte cache wiped: {keys}"
+                assert "my-greek-god-keep-me" in keys, f"my-greek-god cache wiped: {keys}"
+                assert "french-bread-shell-stale" not in keys, f"stale cache remained: {keys}"
+                assert any(k.startswith("french-bread-shell-") for k in keys), f"missing active shell cache: {keys}"
+            checks += 1
+
+        assert not console_errors, f"Console errors on {prefix_label}/{vp_name}: {console_errors}"
+        assert not page_errors, f"Page errors on {prefix_label}/{vp_name}: {page_errors}"
+        assert not bad_responses, f"Bad HTTP responses on {prefix_label}/{vp_name}: {bad_responses}"
+        context.close()
+    return checks
+
+
+def main() -> int:
+    server, port = start_server()
+    try:
+        total = 0
+        with sync_playwright() as p:
+            browser = p.chromium.launch()
+            total += run_prefix_suite(browser, f"http://127.0.0.1:{port}/", "root")
+            total += run_prefix_suite(browser, f"http://127.0.0.1:{port}/french-bread/", "subpath")
+            browser.close()
+        print(f"E2E PASS: {total}/{total} check groups passed across / and /french-bread/ (mobile & desktop)")
+        return 0
+    finally:
+        server.shutdown()
+
+
+if __name__ == "__main__":
+    sys.exit(main())
