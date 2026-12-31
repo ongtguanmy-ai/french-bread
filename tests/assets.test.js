@@ -1,0 +1,112 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { SCENES } from '../js/scenes.js';
+import { listKnownArtIds, renderArt } from '../js/art.js';
+
+const ROOT = path.resolve(import.meta.dirname, '..');
+
+function readPngSize(filePath) {
+  const buf = fs.readFileSync(filePath);
+  assert.equal(buf.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', `${filePath} not PNG`);
+  return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+}
+
+test('js/art.js covers brand, scenes, crib, queue, and empty state SVGs with proper accessibility attrs', () => {
+  const known = listKnownArtIds();
+  const required = [
+    'logo_french_bread',
+    'crib_badge',
+    'empty_pins',
+    'queue_card',
+    ...SCENES.map((s) => s.artId),
+  ];
+  for (const id of required) {
+    assert.ok(known.includes(id), `missing art id: ${id}`);
+    const decorative = renderArt(id);
+    assert.match(decorative, /^<svg\b/);
+    assert.match(decorative, /aria-hidden="true"/);
+    const labelled = renderArt(id, { label: 'Croissant', size: 48 });
+    assert.match(labelled, /role="img"/);
+    assert.match(labelled, /<title>Croissant<\/title>/);
+  }
+});
+
+test('icons, OFL fonts, and licenses exist with exact PNG dimensions', () => {
+  const expectedIcons = [
+    ['icons/icon-180.png', 180, 180],
+    ['icons/icon-192.png', 192, 192],
+    ['icons/icon-512.png', 512, 512],
+    ['icons/icon-maskable-512.png', 512, 512],
+  ];
+  for (const [rel, w, h] of expectedIcons) {
+    const full = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(full), `missing ${rel}`);
+    assert.deepEqual(readPngSize(full), { width: w, height: h }, `bad size for ${rel}`);
+  }
+
+  const expectedFonts = [
+    'fonts/playfair-display-latin-600-normal.woff2',
+    'fonts/playfair-display-latin-700-normal.woff2',
+    'fonts/playfair-display-latin-ext-600-normal.woff2',
+    'fonts/playfair-display-latin-ext-700-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-400-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-600-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-700-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-ext-400-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-ext-600-normal.woff2',
+    'fonts/plus-jakarta-sans-latin-ext-700-normal.woff2',
+    'fonts/LICENSE-playfair-display.txt',
+    'fonts/LICENSE-plus-jakarta-sans.txt',
+  ];
+  for (const rel of expectedFonts) {
+    const full = path.join(ROOT, rel);
+    assert.ok(fs.existsSync(full) && fs.statSync(full).size > 0, `missing or empty ${rel}`);
+  }
+});
+
+test('manifest.webmanifest and audio/manifest.json use strictly relative paths', () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.webmanifest'), 'utf8'));
+  assert.equal(manifest.start_url, './');
+  assert.equal(manifest.scope, './');
+  assert.equal(manifest.lang, 'en-GB');
+  assert.equal(manifest.theme_color, '#1446D6');
+  assert.equal(manifest.background_color, '#FFFDF7');
+  for (const icon of manifest.icons) {
+    assert.ok(!icon.src.startsWith('/') && !icon.src.includes('://'), `unsafe icon src: ${icon.src}`);
+    assert.ok(fs.existsSync(path.join(ROOT, icon.src)), `missing icon ${icon.src}`);
+  }
+
+  const audioManifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'audio/manifest.json'), 'utf8'));
+  assert.equal(audioManifest.version, 1);
+  assert.equal(audioManifest.locale, 'fr-FR');
+  for (const [id, entry] of Object.entries(audioManifest.clips ?? {})) {
+    assert.ok(!entry.audioUrl.startsWith('/'), `leading slash on ${id}`);
+    if (entry.slowUrl) assert.ok(!entry.slowUrl.startsWith('/'), `leading slash on slowUrl ${id}`);
+  }
+});
+
+test('repository contains no hardcoded API keys or secrets', () => {
+  const patterns = [
+    /\bsk_[A-Za-z0-9]{16,}\b/,
+    /\bsk-[A-Za-z0-9_-]{16,}\b/,
+    /\bAIza[0-9A-Za-z_-]{20,}\b/,
+    /(?:ELEVENLABS_API_KEY|GEMINI_API_KEY)\s*[:=]\s*['"]?[A-Za-z0-9_-]{12,}/,
+  ];
+  const skip = new Set(['.git', '.superpowers', 'node_modules', 'fonts', 'icons', 'audio']);
+  const walk = (dir) => {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      if (skip.has(ent.name)) continue;
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) walk(full);
+      else if (/\.(js|html|css|py|json|md|webmanifest)$/i.test(ent.name)) {
+        const text = fs.readFileSync(full, 'utf8');
+        for (const re of patterns) {
+          assert.equal(re.test(text), false, `secret pattern matched in ${path.relative(ROOT, full)}`);
+        }
+      }
+    }
+  };
+  walk(ROOT);
+});
