@@ -13,7 +13,7 @@
       "name": "Gaspard - Witty Parisian Entertainer"
     }
   },
-  "generatedAt": "2026-12-31T13:54:28.106428Z",
+  "generatedAt": "2026-12-31T14:15:13.040387Z",
   "totalCharacterCost": 1394,
   "clips": {
     "s1_bonjour_cafe": {
@@ -997,23 +997,23 @@
     },
     "cr_bon": {
       "sourceHash": "6d56331e405895333dd30fdc40dc14e3d6f0d7a9a1e1f6cc906bd4e350eb6878",
-      "mp3Sha256": "99d916ddfcfc010d9a4ba13afe68f014b814d806a97b7d02de617c854e7ebf96",
+      "mp3Sha256": "3ac055a566a3d32c1230312dc80391177d33088be8b0ac24a0e28d2684ef71bd",
       "text": "bon",
       "voice": "local",
       "audioUrl": "audio/cr_bon.mp3",
       "slowUrl": "audio/cr_bon_slow.mp3",
-      "bytes": 6522,
+      "bytes": 6104,
       "characterCost": 2,
       "requestId": null
     },
     "cr_pain": {
       "sourceHash": "a855a24e4308c52c3823ad8fc6c008bfd57ba6dcc3f418e0cc8ff10997198a7f",
-      "mp3Sha256": "0dd10c1e07ed2e063c15fa26812402af8579febe7b65ede93270ceb799d78339",
+      "mp3Sha256": "810a0b9520a21adaf94d2759b0e7ee4b4e9747ff9f7603c45c26d2c30fdc079f",
       "text": "un pain",
       "voice": "traveler",
       "audioUrl": "audio/cr_pain.mp3",
       "slowUrl": "audio/cr_pain_slow.mp3",
-      "bytes": 7567,
+      "bytes": 7149,
       "characterCost": 4,
       "requestId": null
     },
@@ -1074,12 +1074,12 @@
     },
     "cr_eu": {
       "sourceHash": "083c59ccdc10923f5d3486013f85c3d60961a36e3e975a99a945f022c03dd512",
-      "mp3Sha256": "22395f11f28860b480eb68ef4e919356524016d935032fc023e82112a3f5eb4c",
+      "mp3Sha256": "23a12965b677a126d58d4d27e0585d7c371d6fef8c1aa229c8cc17ba75dcd0d5",
       "text": "deux",
       "voice": "traveler",
       "audioUrl": "audio/cr_eu.mp3",
       "slowUrl": "audio/cr_eu_slow.mp3",
-      "bytes": 7567,
+      "bytes": 7985,
       "characterCost": 2,
       "requestId": null
     },
@@ -1107,7 +1107,7 @@
     },
     "cr_un_euro": {
       "sourceHash": "02cc36405ccdbae8da3904072c4e30ceafe16f90e090d4067a352f5b42506b1b",
-      "mp3Sha256": "51fbe0ec2dc8f0b098d0d1dbc94b71c9aa0e9ad8c5d3a9c66ad02d8c23a08e47",
+      "mp3Sha256": "3217d465afce332a4f857b1447cb68c1d01bee48a6860b8a38d6d040ce73aa95",
       "text": "un euro",
       "voice": "traveler",
       "audioUrl": "audio/cr_un_euro.mp3",
