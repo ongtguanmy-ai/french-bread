@@ -1,0 +1,315 @@
+{
+  "modelId": "eleven_multilingual_v2",
+  "voices": {
+    "traveler": {
+      "voiceId": "MtmOw0YCJmdnFGEjqlkh",
+      "name": "Clarris - Studio"
+    },
+    "local": {
+      "voiceId": "9oexI4FTYRXeSkQumTuH",
+      "name": "Gaspard - Witty Parisian Entertainer"
+    }
+  },
+  "clips": {
+    "s1_bonjour_cafe": {
+      "characterCost": 29
+    },
+    "s1_baguette": {
+      "characterCost": 21
+    },
+    "s1_a_emporter": {
+      "characterCost": 14
+    },
+    "s1_sur_place": {
+      "characterCost": 14
+    },
+    "s1_pain_chocolat": {
+      "characterCost": 23
+    },
+    "s1_sans_sucre": {
+      "characterCost": 14
+    },
+    "s1_lait_avoine": {
+      "characterCost": 14
+    },
+    "s1_cest_combien": {
+      "characterCost": 16
+    },
+    "s1_par_carte": {
+      "characterCost": 14
+    },
+    "s1_bonne_journee": {
+      "characterCost": 16
+    },
+    "s2_bonjour_table": {
+      "characterCost": 28
+    },
+    "s2_la_carte": {
+      "characterCost": 20
+    },
+    "s2_je_vais_prendre": {
+      "characterCost": 24
+    },
+    "s2_carafe_eau": {
+      "characterCost": 17
+    },
+    "s2_verre_vin": {
+      "characterCost": 20
+    },
+    "s2_vegetarien": {
+      "characterCost": 20
+    },
+    "s2_sans_noix": {
+      "characterCost": 13
+    },
+    "s2_delicieux": {
+      "characterCost": 13
+    },
+    "s2_laddition": {
+      "characterCost": 14
+    },
+    "s2_toilettes": {
+      "characterCost": 20
+    },
+    "s3_bonjour_ticket": {
+      "characterCost": 22
+    },
+    "s3_navigo": {
+      "characterCost": 18
+    },
+    "s3_pour_aller_louvre": {
+      "characterCost": 20
+    },
+    "s3_pres_dici": {
+      "characterCost": 10
+    },
+    "s3_gauche_droite": {
+      "characterCost": 14
+    },
+    "s3_tout_droit": {
+      "characterCost": 12
+    },
+    "s3_je_descends": {
+      "characterCost": 12
+    },
+    "s3_prochain_arret": {
+      "characterCost": 12
+    },
+    "s3_taxi_adresse": {
+      "characterCost": 16
+    },
+    "s3_sortie": {
+      "characterCost": 18
+    },
+    "s4_bonjour_regarde": {
+      "characterCost": 17
+    },
+    "s4_combien_coute": {
+      "characterCost": 10
+    },
+    "s4_autre_taille": {
+      "characterCost": 19
+    },
+    "s4_autre_couleur": {
+      "characterCost": 18
+    },
+    "s4_essayer": {
+      "characterCost": 10
+    },
+    "s4_vais_prendre": {
+      "characterCost": 18
+    },
+    "s4_sans_contact": {
+      "characterCost": 14
+    },
+    "s4_billet_musee": {
+      "characterCost": 20
+    },
+    "s4_audioguide": {
+      "characterCost": 18
+    },
+    "s4_heure_fermeture": {
+      "characterCost": 14
+    },
+    "s5_bonjour_reservation": {
+      "characterCost": 15
+    },
+    "s5_nom_est": {
+      "characterCost": 8
+    },
+    "s5_petit_dejeuner": {
+      "characterCost": 19
+    },
+    "s5_wifi": {
+      "characterCost": 20
+    },
+    "s5_bagages": {
+      "characterCost": 19
+    },
+    "s5_ascenseur": {
+      "characterCost": 18
+    },
+    "s5_appeler_taxi": {
+      "characterCost": 23
+    },
+    "s5_pharmacie": {
+      "characterCost": 18
+    },
+    "s5_mal_tete": {
+      "characterCost": 22
+    },
+    "s5_depart": {
+      "characterCost": 18
+    },
+    "s6_excusez_moi": {
+      "characterCost": 15
+    },
+    "s6_parlez_anglais": {
+      "characterCost": 11
+    },
+    "s6_plus_lentement": {
+      "characterCost": 16
+    },
+    "s6_repeter": {
+      "characterCost": 19
+    },
+    "s6_comprends_pas": {
+      "characterCost": 14
+    },
+    "s6_un_peu_francais": {
+      "characterCost": 16
+    },
+    "s6_viens_londres": {
+      "characterCost": 10
+    },
+    "s6_quartier_magnifique": {
+      "characterCost": 14
+    },
+    "s6_court_sejour": {
+      "characterCost": 20
+    },
+    "s6_au_revoir": {
+      "characterCost": 14
+    },
+    "r1_sur_place": {
+      "characterCost": 12
+    },
+    "r1_avec_ceci": {
+      "characterCost": 5
+    },
+    "r1_ca_sera_tout": {
+      "characterCost": 7
+    },
+    "r1_carte_especes": {
+      "characterCost": 12
+    },
+    "r2_reserve": {
+      "characterCost": 10
+    },
+    "r2_choisi": {
+      "characterCost": 9
+    },
+    "r2_boisson": {
+      "characterCost": 8
+    },
+    "r2_dessert_cafe": {
+      "characterCost": 18
+    },
+    "r3_ligne_quatre": {
+      "characterCost": 28
+    },
+    "r3_cinq_minutes": {
+      "characterCost": 14
+    },
+    "r3_premiere_droite": {
+      "characterCost": 14
+    },
+    "r3_prochain_arret": {
+      "characterCost": 14
+    },
+    "r4_aider": {
+      "characterCost": 10
+    },
+    "r4_taille": {
+      "characterCost": 14
+    },
+    "r4_sans_contact": {
+      "characterCost": 12
+    },
+    "r4_fermons": {
+      "characterCost": 16
+    },
+    "r5_passeport": {
+      "characterCost": 16
+    },
+    "r5_petit_dejeuner": {
+      "characterCost": 25
+    },
+    "r5_troisieme_etage": {
+      "characterCost": 18
+    },
+    "r5_cle_wifi": {
+      "characterCost": 16
+    },
+    "r6_bien_sur": {
+      "characterCost": 14
+    },
+    "r6_venez_dou": {
+      "characterCost": 8
+    },
+    "r6_premiere_fois": {
+      "characterCost": 18
+    },
+    "r6_bon_sejour": {
+      "characterCost": 10
+    },
+    "cr_croissant": {
+      "characterCost": 6
+    },
+    "cr_paris": {
+      "characterCost": 2
+    },
+    "cr_droit": {
+      "characterCost": 5
+    },
+    "cr_merci": {
+      "characterCost": 2
+    },
+    "cr_bonjour_careful": {
+      "characterCost": 4
+    },
+    "cr_bon": {
+      "characterCost": 2
+    },
+    "cr_pain": {
+      "characterCost": 4
+    },
+    "cr_vin": {
+      "characterCost": 4
+    },
+    "cr_un_deux": {
+      "characterCost": 4
+    },
+    "cr_ou_est": {
+      "characterCost": 1
+    },
+    "cr_eau": {
+      "characterCost": 4
+    },
+    "cr_oi": {
+      "characterCost": 5
+    },
+    "cr_eu": {
+      "characterCost": 2
+    },
+    "cr_tu_vs_tout": {
+      "characterCost": 8
+    },
+    "cr_les_amis": {
+      "characterCost": 4
+    },
+    "cr_un_euro": {
+      "characterCost": 4
+    }
+  }
+}
