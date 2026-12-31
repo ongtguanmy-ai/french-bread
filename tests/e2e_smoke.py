@@ -43,9 +43,19 @@ def start_server() -> tuple[ThreadingHTTPServer, int]:
 
 def assert_no_overflow(page, label: str) -> None:
     metrics = page.evaluate(
-        "() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth })"
+        """() => {
+          const toggle = document.querySelector('.theme-toggle');
+          const tr = toggle ? toggle.getBoundingClientRect().right : 0;
+          return {
+            sw: document.documentElement.scrollWidth,
+            cw: document.documentElement.clientWidth,
+            iw: window.innerWidth,
+            tr
+          };
+        }"""
     )
     assert metrics["sw"] <= metrics["cw"] + 1, f"Horizontal overflow on {label}: {metrics}"
+    assert metrics["tr"] <= metrics["iw"] - 4, f"Header theme toggle clipped on {label}: {metrics}"
 
 
 def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
@@ -160,6 +170,7 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             # 8. check.html: invalid backup safe, valid backup round-trip, native dialog Cancel & Reset
             page.goto(f"{base_url}check.html", wait_until="networkidle")
             assert_no_overflow(page, f"{prefix_label}/check")
+            assert not page.locator("#mic-play-btn").is_visible(), "#mic-play-btn should be hidden before recording"
             valid_code = page.input_value("#backup-export")
             assert valid_code.startswith("FRB1.")
             page.fill("#backup-import", "FRB1.invalid!!!")

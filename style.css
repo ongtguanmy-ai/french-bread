@@ -194,6 +194,10 @@ html, body {
   -webkit-font-smoothing: antialiased;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 .visually-hidden:where(:not(:focus-within, :active)) {
   position: absolute !important;
   clip-path: inset(50%) !important;
@@ -417,7 +421,7 @@ p {
 
 .quick-links {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: 1fr;
   gap: 0.75rem;
 }
 
@@ -433,6 +437,10 @@ p {
   text-decoration: none;
   box-shadow: var(--shadow-card);
   transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out);
+}
+
+.quick-card svg {
+  flex-shrink: 0;
 }
 
 .quick-card:hover {
@@ -1079,11 +1087,26 @@ dialog::backdrop {
 }
 
 @media (max-width: 480px) {
-  .nav-link {
-    padding: 0 0.45rem;
+  .header-inner {
+    padding: 0.5rem 0.65rem;
+    gap: 0.35rem;
+  }
+  .brand-link {
+    gap: 0.4rem;
+  }
+  .brand-link img {
+    width: 28px;
+    height: 28px;
   }
   .brand-name {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
+  }
+  .header-nav {
+    gap: 0.1rem;
+  }
+  .nav-link {
+    padding: 0 0.4rem;
+    font-size: 0.84rem;
   }
 }
 
