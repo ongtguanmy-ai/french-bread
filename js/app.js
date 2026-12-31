@@ -17,6 +17,7 @@ import {
   isMicSupported, startRecording, playLastEcho, hasLastEcho, clearEcho, stopAll,
 } from './record.js';
 import { renderArt } from './art.js';
+import { icon } from './icons.js';
 
 export function computeNextExtraNew(state, day, currentExtra = 0) {
   const startedToday = Object.values(state.lines ?? {}).filter((e) => e.first === day).length;
@@ -69,6 +70,10 @@ const esc = (str) => String(str ?? '')
   .replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
 
+const BACK_LINK = `<a class="back-link" href="#/">${icon('back')}Back to scenes</a>`;
+
+const plaque = (scene, attrs = '') => `<span class="plaque" lang="fr"${attrs}>${esc(scene.titleFr)}</span>`;
+
 function bootstrap() {
   const root = document.getElementById('app');
   const liveRegion = document.getElementById('live-region');
@@ -117,78 +122,67 @@ function bootstrap() {
     const totals = overallStats(state);
     const audio = getAudioStatus();
     const offlineBanner = audio.mp3Count > 0
-      ? `<p class="offline-note">
-          <span>${audio.mp3Count} studio clips loaded.${audio.staleCount ? ` ${audio.staleCount} flagged stale.` : ''}</span>
-          <a href="check.html">Save for offline Paris use</a>
-        </p>`
+      ? `<p class="offline-note">${audio.mp3Count} studio clips loaded.${audio.staleCount ? ` ${audio.staleCount} flagged stale.` : ''} <a href="check.html">Save for offline Paris use</a></p>`
       : '';
 
     root.innerHTML = `
-      <div class="home-top">
-        <section class="queue-panel" aria-labelledby="main-title">
-          <div class="queue-stripe" aria-hidden="true"></div>
-          <div class="queue-body">
-            <div class="queue-head">
-              ${renderArt('queue_card', { size: 56 })}
-              <div>
-                <h1 id="main-title" tabindex="-1">Paris conversations</h1>
-                <p class="muted small tabular">${dueQueue.length > 0
-                  ? `${dueQueue.length} lines ready for today. ${totals.sticking} of ${totals.totalLines} sticking.`
-                  : `Today’s queue is done. ${totals.sticking} of ${totals.totalLines} lines sticking.`}</p>
-              </div>
-            </div>
-            <div class="queue-actions">
-              <a class="btn btn-primary" href="#/speak/today">${dueQueue.length > 0 ? `Start today’s ${dueQueue.length} lines` : 'Open today’s queue'}</a>
-              <a class="btn btn-gold" href="#/replies/mix">Catch replies mix</a>
-            </div>
-            ${offlineBanner}
-          </div>
-        </section>
-
-        <div class="quick-links">
-          <a class="quick-card" href="#/pocket">
-            ${renderArt('empty_pins', { size: 48 })}
-            <div>
-              <h2>Pocket phrasebook</h2>
-              <p class="small muted tabular">${totals.totalLines + totals.totalReplies} lines and replies, ${totals.pinnedCount} pinned.</p>
-            </div>
-          </a>
-          <a class="quick-card" href="#/crib">
-            ${renderArt('crib_badge', { size: 48 })}
-            <div>
-              <h2>Pronunciation crib</h2>
-              <p class="small muted">Silent letters, nasals, vowels, and liaisons.</p>
-            </div>
-          </a>
+      <section class="home-top" aria-labelledby="main-title">
+        <div>
+          <h1 id="main-title" tabindex="-1">Paris conversations</h1>
+          <p class="muted tabular">${dueQueue.length > 0
+            ? `${dueQueue.length} lines ready for today. ${totals.sticking} of ${totals.totalLines} sticking.`
+            : `Today’s queue is done. ${totals.sticking} of ${totals.totalLines} lines sticking.`}</p>
         </div>
-      </div>
+        <div class="home-actions">
+          <a class="btn btn-primary" href="#/speak/today">${dueQueue.length > 0 ? `Start today’s ${dueQueue.length} lines` : 'Open today’s queue'}</a>
+          <a class="btn btn-secondary" href="#/replies/mix">Catch replies mix</a>
+        </div>
+        ${offlineBanner}
+      </section>
 
-      <section aria-labelledby="scenes-heading">
-        <h2 id="scenes-heading" class="section-heading">Six Paris scenes</h2>
+      <section class="page-section" aria-labelledby="scenes-heading">
+        <h2 id="scenes-heading">Six Paris scenes</h2>
         <div class="scene-grid">
           ${SCENES.map((s) => {
             const st = sceneStats(state, s.id);
             return `
-              <article class="scene-card" style="--scene-color:${esc(s.color)};--scene-ink:${esc(s.plaqueColor || s.color)}">
+              <article class="scene-card">
                 <div class="scene-head">
-                  <div class="scene-art">${renderArt(s.artId, { size: 56 })}</div>
                   <div class="scene-meta">
-                    <span class="scene-plaque" lang="fr">${esc(s.titleFr)}</span>
+                    ${plaque(s)}
                     <h3>${esc(s.titleEn)}</h3>
                     <p class="small muted">${esc(s.subtitle)}</p>
-                    <p class="scene-progress">${st.sticking}/${st.totalLines} sticking, ${st.caught}/${st.totalReplies} caught</p>
+                    <p class="small muted tabular">${st.sticking}/${st.totalLines} sticking, ${st.caught}/${st.totalReplies} caught</p>
                   </div>
+                  <div class="scene-art">${renderArt(s.artId, { size: 56 })}</div>
                 </div>
                 <div class="scene-actions">
-                  <a class="btn btn-primary" href="#/scene/${s.id}/speak">Speak</a>
-                  <a class="btn btn-secondary" href="#/scene/${s.id}/replies">Replies</a>
-                  <a class="btn btn-quiet" href="#/scene/${s.id}/pocket">Pocket</a>
+                  <a class="btn btn-secondary" href="#/scene/${s.id}/speak" aria-label="Speak: ${esc(s.titleEn)}">Speak</a>
+                  <a class="btn btn-quiet" href="#/scene/${s.id}/replies" aria-label="Replies: ${esc(s.titleEn)}">Replies</a>
+                  <a class="btn btn-quiet" href="#/scene/${s.id}/pocket" aria-label="Pocket: ${esc(s.titleEn)}">Pocket</a>
                 </div>
               </article>
             `;
           }).join('')}
         </div>
       </section>
+
+      <nav class="page-section quick-links" aria-label="Reference">
+        <a class="quick-link" href="#/pocket">
+          ${renderArt('empty_pins', { size: 48 })}
+          <span>
+            <strong>Pocket phrasebook</strong>
+            <span class="small muted tabular">${totals.totalLines + totals.totalReplies} lines and replies, ${totals.pinnedCount} pinned.</span>
+          </span>
+        </a>
+        <a class="quick-link" href="#/crib">
+          ${renderArt('crib_badge', { size: 48 })}
+          <span>
+            <strong>Pronunciation crib</strong>
+            <span class="small muted">Silent letters, nasals, vowels, and liaisons.</span>
+          </span>
+        </a>
+      </nav>
     `;
   }
 
@@ -220,15 +214,14 @@ function bootstrap() {
       const hasUnseen = isToday && LINES.some((l) => !state.lines[l.id]);
       root.innerHTML = `
         <div class="view-top">
-          <a class="back-link" href="#/">Back to scenes</a>
+          ${BACK_LINK}
         </div>
         <section class="practice-card done-card">
-          <div class="queue-stripe" aria-hidden="true" style="margin:-1.5rem -1.25rem 0;"></div>
           <h1 id="main-title" tabindex="-1">${isToday ? 'Queue complete' : `${esc(scene.titleEn)} complete`}</h1>
           <p class="muted">${isToday
             ? 'Nice work. Those lines will come back right before you forget them.'
             : 'You rehearsed every line in this scene and saved your progress.'}</p>
-          <div class="queue-actions">
+          <div class="btn-row">
             ${hasUnseen
               ? '<button type="button" class="btn btn-primary" data-speak="more">Learn 5 more lines</button>'
               : ''}
@@ -250,53 +243,58 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        <a class="back-link" href="#/">Back to scenes</a>
-        <span class="progress-line">${speakSession.idx + 1} of ${speakSession.queue.length}</span>
+        ${BACK_LINK}
+        <span class="progress-line">${isToday ? `${esc(heading)}, ` : ''}${speakSession.idx + 1} of ${speakSession.queue.length}</span>
       </div>
-      <article class="practice-card" style="--scene-color:${esc(lineScene.color)};--scene-ink:${esc(lineScene.plaqueColor || lineScene.color)}">
-        <div class="queue-stripe" aria-hidden="true"></div>
+      <article class="practice-card">
         <div class="practice-body">
-          <div class="small muted">${esc(lineScene.titleEn)}</div>
-          <h1 id="main-title" tabindex="-1" class="prompt-en">“${esc(line.en)}”</h1>
-          <p class="muted small">${esc(line.context)}</p>
+          <div class="scene-label">${plaque(lineScene)}<span class="small muted">${esc(lineScene.titleEn)}</span></div>
+          <div class="stack-tight">
+            <h1 id="main-title" tabindex="-1" class="prompt-en${speakSession.revealed ? ' is-answered' : ''}">“${esc(line.en)}”</h1>
+            <p class="muted small">${esc(line.context)}</p>
+          </div>
           ${line.etiquette ? `<p class="etiquette-note">${esc(line.etiquette)}</p>` : ''}
 
           ${speakSession.revealed ? `
             <div class="french-reveal">
               <div class="french-main" lang="fr">${esc(line.fr)}</div>
               <div class="phonetic">${esc(line.phonetic)}</div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" data-speak="play">${icon('listen')}Listen</button>
+                <button type="button" class="btn btn-quiet" data-speak="slow">Slow</button>
+                ${micOk ? `<button type="button" class="btn btn-quiet" data-speak="mic">${speakSession.micState === 'recording' ? `${icon('stop')}Stop echo` : `${icon('mic')}Record echo`}</button>` : ''}
+                ${micOk && canPlayEcho ? '<button type="button" class="btn btn-quiet" data-speak="echo-play">Play echo</button>' : ''}
+              </div>
+              ${speakSession.micMsg ? `<p class="small muted">${esc(speakSession.micMsg)}</p>` : ''}
             </div>
-            <div class="audio-controls">
-              <button type="button" class="btn btn-primary" data-speak="play">Listen</button>
-              <button type="button" class="btn btn-gold" data-speak="slow">Slow</button>
-              ${micOk ? `<button type="button" class="btn btn-cerise" data-speak="mic">${speakSession.micState === 'recording' ? 'Stop echo' : 'Record echo'}</button>` : ''}
-              ${micOk && canPlayEcho ? '<button type="button" class="btn btn-quiet" data-speak="echo-play">Play echo</button>' : ''}
-            </div>
-            ${speakSession.micMsg ? `<p class="small muted">${esc(speakSession.micMsg)}</p>` : ''}
             ${reply ? `
               <div class="reply-strip">
-                <span class="small muted">What they might reply</span>
-                <strong lang="fr">${esc(reply.fr)}</strong>
-                <span class="small muted">${esc(reply.en)}</span>
-                <div class="audio-controls" style="margin-top:0.25rem;">
-                  <button type="button" class="btn btn-secondary" data-speak="reply-play">Hear reply</button>
+                <div>
+                  <p class="small muted">What they might reply</p>
+                  <p><strong lang="fr">${esc(reply.fr)}</strong></p>
+                  <p class="small muted">${esc(reply.en)}</p>
                 </div>
+                <button type="button" class="btn btn-quiet" data-speak="reply-play">${icon('listen')}Hear reply</button>
               </div>
             ` : ''}
-            <div class="grade-row">
-              <button type="button" class="btn btn-cerise" data-speak="shaky">Still shaky</button>
-              <button type="button" class="btn btn-emerald" data-speak="got-it">Got it</button>
+            <div class="next-bar grade-row">
+              <button type="button" class="btn btn-secondary" data-speak="shaky">Still shaky</button>
+              <button type="button" class="btn btn-primary" data-speak="got-it">${icon('check')}Got it</button>
             </div>
           ` : `
-            <p class="small muted">Say it aloud first, then check your French.</p>
-            <div>
-              <button type="button" class="btn btn-primary" data-speak="reveal">Check French</button>
+            <div class="stack-tight">
+              <p>Say it aloud first, then check your French.</p>
+              <button type="button" class="btn btn-primary btn-wide" data-speak="reveal">Check French</button>
             </div>
           `}
         </div>
       </article>
-      <p class="small muted" style="margin-top:0.85rem;">${esc(heading)}</p>
     `;
+  }
+
+  function markReplyPlayed() {
+    const label = root.querySelector('[data-reply="play"] [data-label]');
+    if (label) label.textContent = 'Replay';
   }
 
   function autoPlayCurrentReply() {
@@ -311,8 +309,7 @@ function bootstrap() {
       onStart: () => {
         if (replySession === sessionRef && replySession.idx === idxRef && !replySession.playedOnce) {
           replySession.playedOnce = true;
-          const playBtn = root.querySelector('[data-reply="play"]');
-          if (playBtn) playBtn.textContent = 'Replay';
+          markReplyPlayed();
         }
       },
     });
@@ -346,13 +343,12 @@ function bootstrap() {
     if (replySession.idx >= replySession.queue.length) {
       root.innerHTML = `
         <div class="view-top">
-          <a class="back-link" href="#/">Back to scenes</a>
+          ${BACK_LINK}
         </div>
         <section class="practice-card done-card">
-          <div class="queue-stripe" aria-hidden="true" style="margin:-1.5rem -1.25rem 0;"></div>
           <h1 id="main-title" tabindex="-1">${isMix ? 'Reply round finished' : `${esc(scene.titleEn)} replies finished`}</h1>
           <p class="muted">Keep listening at full speed until Parisian follow-ups click without translating.</p>
-          <div class="queue-actions">
+          <div class="btn-row">
             ${isMix
               ? '<button type="button" class="btn btn-primary" data-reply="more">Play 8 more</button>'
               : '<button type="button" class="btn btn-primary" data-reply="restart">Replay scene</button>'}
@@ -373,45 +369,50 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        <a class="back-link" href="#/">Back to scenes</a>
+        ${BACK_LINK}
         <span class="progress-line">${replySession.idx + 1} of ${replySession.queue.length}</span>
       </div>
       <article class="practice-card">
-        <div class="queue-stripe" aria-hidden="true"></div>
         <div class="practice-body">
-          ${showBadge ? `<div class="small muted" data-scene-badge="${esc(replyScene.id)}">${esc(replyScene.titleEn)}</div>` : ''}
-          <h1 id="main-title" tabindex="-1" class="prompt-en">What did they just say?</h1>
-          <div class="audio-controls">
-            <button type="button" class="btn btn-primary" data-reply="play">${replySession.playedOnce ? 'Replay' : 'Play reply'}</button>
-            <button type="button" class="btn btn-gold" data-reply="slow">Slower</button>
-            ${!answered ? `<button type="button" class="btn btn-quiet" data-reply="toggle-fr" aria-pressed="${replySession.showFrench ? 'true' : 'false'}">${replySession.showFrench ? 'Hide French' : 'Show French'}</button>` : ''}
-          </div>
+          ${showBadge ? `<div class="scene-label">${plaque(replyScene, ` data-scene-badge="${esc(replyScene.id)}"`)}<span class="small muted">${esc(replyScene.titleEn)}</span></div>` : ''}
+          <h1 id="main-title" tabindex="-1" class="prompt-en${answered ? ' is-answered' : ''}">What did they just say?</h1>
           ${(replySession.showFrench || answered) ? `
             <div class="french-reveal">
               <div class="french-main" lang="fr">${esc(reply.fr)}</div>
               <div class="phonetic">${esc(reply.phonetic)}</div>
             </div>
           ` : ''}
+          <div class="btn-row">
+            <button type="button" class="btn ${answered ? 'btn-secondary' : 'btn-primary'}" data-reply="play">${icon('listen')}<span data-label>${replySession.playedOnce ? 'Replay' : 'Play reply'}</span></button>
+            <button type="button" class="btn btn-quiet" data-reply="slow">Slower</button>
+            ${!answered ? `<button type="button" class="btn btn-quiet" data-reply="toggle-fr" aria-pressed="${replySession.showFrench ? 'true' : 'false'}">${replySession.showFrench ? 'Hide French' : 'Show French'}</button>` : ''}
+          </div>
           <div class="choices-grid" role="group" aria-label="Choose the meaning">
             ${replySession.choices.map((c) => {
               let cls = 'btn choice-btn';
+              let mark = '';
               if (answered) {
-                if (c.correct) cls += ' is-correct';
-                else if (c.id === replySession.pickedId) cls += ' is-wrong';
+                if (c.correct) {
+                  cls += ' is-correct';
+                  mark = `${icon('check')}<span class="visually-hidden">Correct answer: </span>`;
+                } else if (c.id === replySession.pickedId) {
+                  cls += ' is-wrong';
+                  mark = `${icon('cross')}<span class="visually-hidden">Your answer: </span>`;
+                }
               }
-              return `<button type="button" class="${cls}" data-reply-choice="${esc(c.id)}" ${answered ? 'disabled' : ''}>${esc(c.en)}</button>`;
+              return `<button type="button" class="${cls}" data-reply-choice="${esc(c.id)}" ${answered ? 'disabled' : ''}>${mark}<span>${esc(c.en)}</span></button>`;
             }).join('')}
           </div>
           ${answered ? `
+            <p class="feedback-msg ${pickedCorrect ? 'is-ok' : 'is-err'}">${pickedCorrect ? 'Spot on.' : `That means: ${esc(reply.en)}`}</p>
             <div class="reply-strip">
-              <p class="feedback-msg ${pickedCorrect ? 'is-ok' : 'is-err'}">${pickedCorrect ? 'Spot on.' : `That means: ${esc(reply.en)}`}</p>
-              <span class="small muted">Good comeback</span>
-              <strong lang="fr">${esc(reply.comebackFr)}</strong>
-              <span class="small muted">${esc(reply.comebackEn)}</span>
-              <div style="margin-top:0.4rem;">
-                <button type="button" class="btn btn-primary" data-reply="next">Next reply</button>
+              <div>
+                <p class="small muted">Good comeback</p>
+                <p><strong lang="fr">${esc(reply.comebackFr)}</strong></p>
+                <p class="small muted">${esc(reply.comebackEn)}</p>
               </div>
             </div>
+            <div class="next-bar"><button type="button" class="btn btn-primary btn-wide" data-reply="next">Next reply</button></div>
           ` : ''}
         </div>
       </article>
@@ -437,16 +438,16 @@ function bootstrap() {
       const isLocal = item.voice === 'local';
       return `
         <li class="pocket-row" data-pocket-item="${esc(item.id)}">
-          <div class="pocket-row-head">
-            <span class="pocket-speaker ${isLocal ? 'is-local' : ''}">${isLocal ? 'They say' : 'You say'} (${esc(scene.titleEn)})</span>
-            <button type="button" class="btn btn-quiet pin-btn" data-pocket-pin="${esc(item.id)}" aria-pressed="${item.pinned ? 'true' : 'false'}">${item.pinned ? 'Pinned' : 'Pin'}</button>
+          <div>
+            <p class="pocket-fr" lang="fr">${esc(item.fr)}</p>
+            <p>${esc(item.en)}</p>
+            <p class="phonetic">${esc(item.phonetic)}</p>
           </div>
-          <div class="pocket-fr" lang="fr">${esc(item.fr)}</div>
-          <div class="small muted">${esc(item.phonetic)}</div>
-          <div>${esc(item.en)}</div>
-          <div class="audio-controls">
-            <button type="button" class="btn btn-secondary" data-pocket-play="${esc(item.id)}">Listen</button>
+          <div class="pocket-foot">
+            <button type="button" class="btn btn-secondary" data-pocket-play="${esc(item.id)}">${icon('listen')}Listen</button>
             <button type="button" class="btn btn-quiet" data-pocket-slow="${esc(item.id)}">Slow</button>
+            <button type="button" class="btn btn-quiet pin-btn" data-pocket-pin="${esc(item.id)}" aria-pressed="${item.pinned ? 'true' : 'false'}">${icon('pin')}${item.pinned ? 'Pinned' : 'Pin'}</button>
+            <span class="pocket-speaker small muted">${isLocal ? 'They say' : 'You say'} (${esc(scene.titleEn)})</span>
           </div>
         </li>
       `;
@@ -467,9 +468,9 @@ function bootstrap() {
 
     root.innerHTML = `
       <div class="view-top">
-        <h1 id="main-title" tabindex="-1">Pocket phrasebook</h1>
-        <a class="back-link" href="#/">Back to scenes</a>
+        ${BACK_LINK}
       </div>
+      <h1 id="main-title" tabindex="-1">Pocket phrasebook</h1>
       <div class="pocket-controls">
         <div>
           <label class="field-label" for="pocket-search">Search English or French (accents optional)</label>
@@ -505,27 +506,29 @@ function bootstrap() {
     const activeGroup = CRIB_GROUPS.find((g) => g.id === cribTab) ?? CRIB_GROUPS[0];
     root.innerHTML = `
       <div class="view-top">
-        <h1 id="main-title" tabindex="-1">Pronunciation crib</h1>
-        <a class="back-link" href="#/">Back to scenes</a>
+        ${BACK_LINK}
       </div>
-      <p class="muted" style="margin-bottom:1rem;">Four quick sound rules so spoken French clicks faster in Paris.</p>
-      <div class="segmented" role="tablist" aria-label="Pronunciation rules">
+      <h1 id="main-title" tabindex="-1">Pronunciation crib</h1>
+      <p class="muted">Four quick sound rules so spoken French clicks faster in Paris.</p>
+      <div class="segmented crib-tabs" role="tablist" aria-label="Pronunciation rules">
         ${CRIB_GROUPS.map((g) => {
           const selected = g.id === activeGroup.id;
           return `<button type="button" role="tab" id="tab-${esc(g.id)}" aria-controls="panel-${esc(g.id)}" aria-selected="${selected ? 'true' : 'false'}" tabindex="${selected ? '0' : '-1'}" data-crib-tab="${esc(g.id)}">${esc(g.title)}</button>`;
         }).join('')}
       </div>
-      <section role="tabpanel" id="panel-${esc(activeGroup.id)}" aria-labelledby="tab-${esc(activeGroup.id)}" style="margin-top:1rem;">
+      <section role="tabpanel" id="panel-${esc(activeGroup.id)}" aria-labelledby="tab-${esc(activeGroup.id)}">
         <h2>${esc(activeGroup.title)}</h2>
-        <p class="muted" style="margin-top:0.35rem;">${esc(activeGroup.summary)}</p>
+        <p class="muted">${esc(activeGroup.summary)}</p>
         <ul class="crib-list">
           ${activeGroup.examples.map((ex) => `
             <li class="crib-row">
-              <div class="crib-word" lang="fr">${ex.displayHtml}</div>
-              <div class="phonetic">${esc(ex.phonetic)}</div>
-              <p class="small muted">${esc(ex.gloss)}</p>
-              <div class="audio-controls">
-                <button type="button" class="btn btn-secondary" data-crib-play="${esc(ex.id)}">Listen</button>
+              <div>
+                <p class="crib-word" lang="fr">${ex.displayHtml}</p>
+                <p class="phonetic">${esc(ex.phonetic)}</p>
+                <p class="small muted">${esc(ex.gloss)}</p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-secondary" data-crib-play="${esc(ex.id)}">${icon('listen')}Listen</button>
                 <button type="button" class="btn btn-quiet" data-crib-slow="${esc(ex.id)}">Slow</button>
               </div>
             </li>
@@ -655,12 +658,11 @@ function bootstrap() {
       const reply = targetId ? getReplyById(targetId) : null;
       if (replyAction === 'play' && reply) {
         replySession.playedOnce = true;
-        btn.textContent = 'Replay';
+        markReplyPlayed();
         triggerPlay(reply.id, reply.ttsText, false);
       } else if (replyAction === 'slow' && reply) {
         replySession.playedOnce = true;
-        const playBtn = root.querySelector('[data-reply="play"]');
-        if (playBtn) playBtn.textContent = 'Replay';
+        markReplyPlayed();
         triggerPlay(reply.id, reply.ttsText, true);
       } else if (replyAction === 'toggle-fr') {
         replySession.showFrench = !replySession.showFrench;

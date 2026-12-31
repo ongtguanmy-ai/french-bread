@@ -147,7 +147,7 @@ function contrast(a, b) {
   return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
-test('Day scene plaque colours and Night danger/offline-note links meet WCAG AA (>= 4.5:1)', () => {
+test('Day and Night colour tokens meet WCAG AA (>= 4.5:1) for every text pairing', () => {
   for (const s of SCENES) {
     assert.ok(s.plaqueColor, `${s.id} missing high-contrast plaqueColor`);
     const ratio = contrast(s.plaqueColor, '#FFFFFF');
@@ -155,10 +155,31 @@ test('Day scene plaque colours and Night danger/offline-note links meet WCAG AA 
   }
 
   const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
-  assert.ok(contrast('#081029', '#FB7185') >= 4.5);
-  assert.match(css, /\[data-theme="dark"\]\s+\.btn-danger[\s\S]*?color:\s*#081029/i);
-  assert.match(css, /\[data-theme="dark"\]\s+\.offline-note\s+a[\s\S]*?color:\s*var\(--ink\)/i);
-  assert.ok(contrast('#F8FAFF', '#1F3270') >= 4.5);
+  const tokensOf = (re) => {
+    const block = css.match(re);
+    assert.ok(block, `missing token block ${re}`);
+    return Object.fromEntries([...block[1].matchAll(/--([a-z-]+):\s*(#[0-9A-F]{6});/gi)].map((m) => [m[1], m[2]]));
+  };
+  const day = tokensOf(/^:root \{([\s\S]*?)^\}/m);
+  const night = tokensOf(/^:root\[data-theme="dark"\],[^{]*\{([\s\S]*?)^\}/m);
+  const nightAuto = tokensOf(/^@media \(prefers-color-scheme: dark\) \{\s*:root[^{]*\{([\s\S]*?)^ {2}\}/m);
+  assert.deepEqual(nightAuto, night, 'system Night and toggled Night tokens must match');
+
+  const pairs = [
+    ...['text-primary', 'text-secondary'].flatMap((fg) => ['bg', 'surface', 'surface-tint'].map((bg) => [fg, bg])),
+    ['accent', 'bg'], ['accent', 'surface'],
+    ['on-accent', 'accent'], ['on-accent', 'accent-hover'], ['on-accent-soft', 'accent-soft'],
+    ['on-note', 'note'], ['on-success-soft', 'success-soft'],
+    ['on-error', 'error'], ['on-error-soft', 'error-soft'], ['on-error-soft', 'bg'],
+    ['plaque-ink', 'plaque'],
+  ];
+  for (const [name, theme] of [['Day', day], ['Night', { ...day, ...night }]]) {
+    for (const [fg, bg] of pairs) {
+      assert.ok(theme[fg] && theme[bg], `${name} missing --${fg} or --${bg}`);
+      const ratio = contrast(theme[fg], theme[bg]);
+      assert.ok(ratio >= 4.5, `${name} --${fg} on --${bg} is ${ratio.toFixed(2)}:1`);
+    }
+  }
 });
 
 

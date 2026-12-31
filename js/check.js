@@ -162,11 +162,11 @@ function bootstrapCheck() {
       const stateLabel = isStale ? 'Stale MP3' : (src === 'mp3' ? 'MP3 ready' : 'Voice fallback');
       return `
         <li class="qa-row">
-          <div style="min-width:0;flex:1;">
+          <div class="qa-text">
             <strong lang="fr">${esc(clip.text)}</strong>
             <div class="small muted">${esc(clip.id)} (${esc(clip.voice)}, ${stateLabel})</div>
           </div>
-          <div class="audio-controls">
+          <div class="btn-row">
             <button type="button" class="btn btn-secondary" data-qa-play="${esc(clip.id)}">Play</button>
             <button type="button" class="btn btn-quiet" data-qa-slow="${esc(clip.id)}">Slow</button>
           </div>
