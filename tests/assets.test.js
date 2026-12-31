@@ -132,3 +132,33 @@ test('HTML and CSS use strictly relative paths, color-scheme meta, and native di
   assert.doesNotMatch(css, /\btransition\s*:\s*all\b/i, 'style.css must not use transition: all');
 });
 
+function relLum(hex) {
+  const v = hex.replace('#', '');
+  const rgb = [0, 2, 4].map((i) => {
+    const c = parseInt(v.slice(i, i + 2), 16) / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+}
+
+function contrast(a, b) {
+  const l1 = relLum(a);
+  const l2 = relLum(b);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+}
+
+test('Day scene plaque colours and Night danger/offline-note links meet WCAG AA (>= 4.5:1)', () => {
+  for (const s of SCENES) {
+    assert.ok(s.plaqueColor, `${s.id} missing high-contrast plaqueColor`);
+    const ratio = contrast(s.plaqueColor, '#FFFFFF');
+    assert.ok(ratio >= 4.5, `${s.id} plaqueColor ${s.plaqueColor} on #FFFFFF is ${ratio.toFixed(2)}:1`);
+  }
+
+  const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  assert.ok(contrast('#081029', '#FB7185') >= 4.5);
+  assert.match(css, /\[data-theme="dark"\]\s+\.btn-danger[\s\S]*?color:\s*#081029/i);
+  assert.match(css, /\[data-theme="dark"\]\s+\.offline-note\s+a[\s\S]*?color:\s*var\(--ink\)/i);
+  assert.ok(contrast('#F8FAFF', '#1F3270') >= 4.5);
+});
+
+

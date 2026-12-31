@@ -464,6 +464,12 @@ p {
 .offline-note a {
   color: var(--primary);
   font-weight: 700;
+  text-decoration: underline;
+}
+
+:root[data-theme="dark"] .offline-note a,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .offline-note a {
+  color: var(--ink);
 }
 
 .section-heading {
@@ -509,7 +515,7 @@ p {
   font-family: var(--font-display);
   font-size: var(--text-sm);
   font-weight: 600;
-  color: var(--scene-color, var(--primary));
+  color: var(--scene-ink, var(--primary));
 }
 
 :root[data-theme="dark"] .scene-plaque,
@@ -597,6 +603,20 @@ p {
 .btn-danger {
   background: var(--cerise);
   color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .btn-danger,
+:root:has(> head > meta[name="color-scheme"][content="dark"]) .btn-danger {
+  color: #081029;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])):not([data-theme="light"]) .btn-danger {
+    color: #081029;
+  }
+  :root:not(:has(> head > meta[name="color-scheme"][content="light"])):not([data-theme="light"]) .offline-note a {
+    color: var(--ink);
+  }
 }
 
 .btn-quiet {

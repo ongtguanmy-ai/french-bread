@@ -2,10 +2,10 @@
 // Exports pure route helpers so Node unit tests can import safely without a DOM.
 
 import {
-  SCENES, CRIB_GROUPS, getSceneById, getLineById, getReplyById,
+  SCENES, LINES, CRIB_GROUPS, getSceneById, getLineById, getReplyById,
 } from './scenes.js';
 import {
-  loadState, saveState, loadPrefs, today,
+  NEW_PER_DAY, loadState, saveState, loadPrefs, today,
   planTodayQueue, planSceneSpeakQueue, gradeLine,
   planReplyRound, pickReplyChoices, gradeReply,
   togglePin, filterPocketItems, sceneStats, overallStats,
@@ -17,6 +17,11 @@ import {
   isMicSupported, startRecording, playLastEcho, hasLastEcho, clearEcho, stopAll,
 } from './record.js';
 import { renderArt } from './art.js';
+
+export function computeNextExtraNew(state, day, currentExtra = 0) {
+  const startedToday = Object.values(state.lines ?? {}).filter((e) => e.first === day).length;
+  return Math.max(currentExtra + NEW_PER_DAY, Math.max(0, startedToday - NEW_PER_DAY) + NEW_PER_DAY);
+}
 
 export function parseRoute(hash) {
   const clean = String(hash ?? '').replace(/^#/, '').trim();
@@ -164,7 +169,7 @@ function bootstrap() {
           ${SCENES.map((s) => {
             const st = sceneStats(state, s.id);
             return `
-              <article class="scene-card" style="--scene-color:${esc(s.color)}">
+              <article class="scene-card" style="--scene-color:${esc(s.color)};--scene-ink:${esc(s.plaqueColor || s.color)}">
                 <div class="scene-head">
                   <div class="scene-art">${renderArt(s.artId, { size: 56 })}</div>
                   <div class="scene-meta">
@@ -212,9 +217,7 @@ function bootstrap() {
     const heading = isToday ? 'Your turn today' : `${scene.titleEn} speaking`;
 
     if (speakSession.idx >= speakSession.queue.length) {
-      const remainingUnseen = isToday
-        ? planTodayQueue(state, today(), extraNew + 5).length
-        : 0;
+      const hasUnseen = isToday && LINES.some((l) => !state.lines[l.id]);
       root.innerHTML = `
         <div class="view-top">
           <a class="back-link" href="#/">Back to scenes</a>
@@ -226,10 +229,10 @@ function bootstrap() {
             ? 'Nice work. Those lines will come back right before you forget them.'
             : 'You rehearsed every line in this scene and saved your progress.'}</p>
           <div class="queue-actions">
-            ${isToday && remainingUnseen > 0
+            ${hasUnseen
               ? '<button type="button" class="btn btn-primary" data-speak="more">Learn 5 more lines</button>'
               : ''}
-            <a class="btn ${isToday && remainingUnseen > 0 ? 'btn-secondary' : 'btn-primary'}" href="#/">Back to scenes</a>
+            <a class="btn ${hasUnseen ? 'btn-secondary' : 'btn-primary'}" href="#/">Back to scenes</a>
             ${!isToday ? `<button type="button" class="btn btn-quiet" data-speak="restart">Rehearse scene again</button>` : ''}
           </div>
         </section>
@@ -250,7 +253,7 @@ function bootstrap() {
         <a class="back-link" href="#/">Back to scenes</a>
         <span class="progress-line">${speakSession.idx + 1} of ${speakSession.queue.length}</span>
       </div>
-      <article class="practice-card" style="--scene-color:${esc(lineScene.color)}">
+      <article class="practice-card" style="--scene-color:${esc(lineScene.color)};--scene-ink:${esc(lineScene.plaqueColor || lineScene.color)}">
         <div class="queue-stripe" aria-hidden="true"></div>
         <div class="practice-body">
           <div class="small muted">${esc(lineScene.titleEn)}</div>
@@ -296,6 +299,25 @@ function bootstrap() {
     `;
   }
 
+  function autoPlayCurrentReply() {
+    if (!replySession || replySession.idx >= replySession.queue.length) return;
+    const reply = getReplyById(replySession.queue[replySession.idx]);
+    if (!reply) return;
+    const sessionRef = replySession;
+    const idxRef = replySession.idx;
+    playClip(reply.id, {
+      text: reply.ttsText,
+      slow: false,
+      onStart: () => {
+        if (replySession === sessionRef && replySession.idx === idxRef && !replySession.playedOnce) {
+          replySession.playedOnce = true;
+          const playBtn = root.querySelector('[data-reply="play"]');
+          if (playBtn) playBtn.textContent = 'Replay';
+        }
+      },
+    });
+  }
+
   function startReplies(mode, sceneId = null) {
     const queue = mode === 'mix'
       ? planReplyRound(state, { count: 8 })
@@ -310,8 +332,10 @@ function bootstrap() {
       choices: queue.length ? pickReplyChoices(queue[0], seed) : [],
       showFrench: false,
       pickedId: null,
+      playedOnce: false,
     };
     renderReplies();
+    autoPlayCurrentReply();
   }
 
   function renderReplies() {
@@ -358,9 +382,9 @@ function bootstrap() {
           ${showBadge ? `<div class="small muted" data-scene-badge="${esc(replyScene.id)}">${esc(replyScene.titleEn)}</div>` : ''}
           <h1 id="main-title" tabindex="-1" class="prompt-en">What did they just say?</h1>
           <div class="audio-controls">
-            <button type="button" class="btn btn-primary" data-reply="play">Replay</button>
+            <button type="button" class="btn btn-primary" data-reply="play">${replySession.playedOnce ? 'Replay' : 'Play reply'}</button>
             <button type="button" class="btn btn-gold" data-reply="slow">Slower</button>
-            <button type="button" class="btn btn-quiet" data-reply="toggle-fr" aria-pressed="${replySession.showFrench || answered ? 'true' : 'false'}">${replySession.showFrench || answered ? 'Hide French' : 'Show French'}</button>
+            ${!answered ? `<button type="button" class="btn btn-quiet" data-reply="toggle-fr" aria-pressed="${replySession.showFrench ? 'true' : 'false'}">${replySession.showFrench ? 'Hide French' : 'Show French'}</button>` : ''}
           </div>
           ${(replySession.showFrench || answered) ? `
             <div class="french-reveal">
@@ -515,6 +539,8 @@ function bootstrap() {
     stopAudio();
     stopAll();
     activeMic = null;
+    speakSession = null;
+    replySession = null;
     state = loadState();
     prefs = loadPrefs();
     const route = parseRoute(window.location.hash);
@@ -564,8 +590,11 @@ function bootstrap() {
           activeMic.stop();
         } else {
           unlockAudio();
+          const sessionRef = speakSession;
+          const lineRef = line?.id;
           activeMic = await startRecording((s, msg) => {
-            if (!speakSession) return;
+            if (speakSession !== sessionRef || !speakSession) return;
+            if (lineRef && speakSession.queue[speakSession.idx] !== lineRef) return;
             speakSession.micState = s;
             speakSession.micMsg = msg || (s === 'recording' ? 'Listening locally (up to 8 seconds)…' : 'Saved in memory. Tap Play echo to compare.');
             renderSpeak();
@@ -599,7 +628,7 @@ function bootstrap() {
         announce('Queued again later in this session.');
         renderSpeak();
       } else if (speakAction === 'more') {
-        extraNew += 5;
+        extraNew = computeNextExtraNew(state, today(), extraNew);
         startSpeak('today');
       } else if (speakAction === 'restart') {
         startSpeak('scene', speakSession.sceneId);
@@ -625,8 +654,13 @@ function bootstrap() {
       const targetId = replySession.queue[replySession.idx];
       const reply = targetId ? getReplyById(targetId) : null;
       if (replyAction === 'play' && reply) {
+        replySession.playedOnce = true;
+        btn.textContent = 'Replay';
         triggerPlay(reply.id, reply.ttsText, false);
       } else if (replyAction === 'slow' && reply) {
+        replySession.playedOnce = true;
+        const playBtn = root.querySelector('[data-reply="play"]');
+        if (playBtn) playBtn.textContent = 'Replay';
         triggerPlay(reply.id, reply.ttsText, true);
       } else if (replyAction === 'toggle-fr') {
         replySession.showFrench = !replySession.showFrench;
@@ -636,6 +670,7 @@ function bootstrap() {
         replySession.idx += 1;
         replySession.showFrench = false;
         replySession.pickedId = null;
+        replySession.playedOnce = false;
         if (replySession.idx < replySession.queue.length) {
           replySession.choices = pickReplyChoices(
             replySession.queue[replySession.idx],
@@ -643,6 +678,7 @@ function bootstrap() {
           );
         }
         renderReplies();
+        autoPlayCurrentReply();
       } else if (replyAction === 'more') {
         startReplies('mix');
       } else if (replyAction === 'restart') {

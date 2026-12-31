@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseRoute, pageTitleForRoute } from '../js/app.js';
+import { LINES } from '../js/scenes.js';
+import { createEmptyState, gradeLine, planTodayQueue } from '../js/session.js';
+import { parseRoute, pageTitleForRoute, computeNextExtraNew } from '../js/app.js';
 
 test('parseRoute resolves all valid routes and falls back safely to home', () => {
   assert.deepEqual(parseRoute(''), { view: 'home' });
@@ -34,4 +36,18 @@ test('pageTitleForRoute produces unique front-loaded titles', () => {
   for (const t of titles) {
     assert.ok(t.endsWith('| French Bread'), `expected "| French Bread" suffix in ${t}`);
   }
+});
+
+test('computeNextExtraNew unlocks 5 unseen lines even after 10 lines done in Scene Speak first', () => {
+  const day = 20800;
+  let state = createEmptyState();
+  const s1Ids = LINES.filter((l) => l.sceneId === 's1').map((l) => l.id);
+  for (const id of s1Ids) {
+    state = gradeLine(state, id, true, day);
+  }
+  assert.equal(planTodayQueue(state, day, 0).length, 0);
+  const nextExtra = computeNextExtraNew(state, day, 0);
+  const bonusQueue = planTodayQueue(state, day, nextExtra);
+  assert.equal(bonusQueue.length, 5);
+  assert.ok(bonusQueue.every((id) => !s1Ids.includes(id)));
 });

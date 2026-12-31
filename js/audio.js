@@ -10,7 +10,6 @@ const SLOW_MP3_RATE = 0.75;
 const SLOW_SPEECH_RATE = 0.72;
 const NORMAL_SPEECH_RATE = 0.95;
 const AUDIO_CACHE_PREFIX = 'french-bread-audio-';
-const FALLBACK_AUDIO_CACHE = 'french-bread-audio-runtime';
 
 // Tiny silent PCM WAV for iOS mute-switch unlock.
 const SILENT_WAV_DATA_URI =
@@ -25,6 +24,7 @@ const failedUrls = new Set();
 let playbackToken = 0;
 let activeStop = null;
 let visibilityBound = false;
+let onlineWindowRef = null;
 let selectedVoice = null;
 let selectedVoiceName = null;
 let selectedVoiceLang = null;
@@ -117,6 +117,12 @@ async function waitForVoices(synth) {
 }
 
 function bindVisibilityRecovery() {
+  if (typeof globalThis.window !== 'undefined' && globalThis.window !== onlineWindowRef) {
+    if (typeof globalThis.window.addEventListener === 'function') {
+      onlineWindowRef = globalThis.window;
+      globalThis.window.addEventListener('online', () => failedUrls.clear());
+    }
+  }
   if (visibilityBound || typeof document === 'undefined') return;
   visibilityBound = true;
   document.addEventListener('visibilitychange', () => {
@@ -261,6 +267,11 @@ function tryPlayMp3Url(url, rate, token, timeoutMs, callbacks) {
 
     activeStop = cancel;
     timer = setTimeout(() => {
+      try {
+        el.pause?.();
+      } catch {
+        // Ignore pause errors.
+      }
       if (token === playbackToken) finish('ok', true);
       else finish('cancelled', false);
     }, timeoutMs);
@@ -277,13 +288,17 @@ function tryPlayMp3Url(url, rate, token, timeoutMs, callbacks) {
     try {
       const p = el.play?.();
       if (p && typeof p.catch === 'function') {
-        p.catch(() => {
-          failedUrls.add(url);
+        p.catch((err) => {
+          if (err?.name !== 'NotAllowedError') {
+            failedUrls.add(url);
+          }
           finish('failed', false);
         });
       }
-    } catch {
-      failedUrls.add(url);
+    } catch (err) {
+      if (err?.name !== 'NotAllowedError') {
+        failedUrls.add(url);
+      }
       finish('failed', false);
     }
   });
@@ -343,6 +358,11 @@ function playWithSpeech(text, slow, token, timeoutMs, callbacks) {
     callbacks.onFallback?.();
     activeStop = cancel;
     timer = setTimeout(() => {
+      try {
+        synth.cancel?.();
+      } catch {
+        // Ignore cancel errors.
+      }
       finish('speech', true);
     }, timeoutMs);
 
@@ -480,38 +500,60 @@ export function getAudioStatus() {
   };
 }
 
+async function queryWorkerAudioCache(worker) {
+  if (!worker || typeof globalThis.MessageChannel !== 'function') return null;
+  try {
+    const name = await new Promise((resolve) => {
+      const ch = new MessageChannel();
+      const timer = setTimeout(() => resolve(null), 500);
+      ch.port1.onmessage = (ev) => {
+        clearTimeout(timer);
+        resolve(ev.data?.audioCache ?? null);
+      };
+      worker.postMessage({ type: 'GET_CACHE_NAMES' }, [ch.port2]);
+    });
+    return typeof name === 'string' && name.startsWith(AUDIO_CACHE_PREFIX) && name !== 'french-bread-audio-runtime'
+      ? name
+      : null;
+  } catch {
+    return null;
+  }
+}
+
 async function resolveAudioCacheName() {
-  const swController = globalThis.navigator?.serviceWorker?.controller ?? null;
-  if (swController && typeof globalThis.MessageChannel === 'function') {
+  const sw = globalThis.navigator?.serviceWorker ?? null;
+  if (sw?.controller) {
+    const fromCtrl = await queryWorkerAudioCache(sw.controller);
+    if (fromCtrl) return fromCtrl;
+  }
+
+  if (sw?.ready) {
     try {
-      const name = await new Promise((resolve) => {
-        const ch = new MessageChannel();
-        const timer = setTimeout(() => resolve(null), 400);
-        ch.port1.onmessage = (ev) => {
-          clearTimeout(timer);
-          resolve(ev.data?.audioCache ?? null);
-        };
-        swController.postMessage({ type: 'GET_CACHE_NAMES' }, [ch.port2]);
-      });
-      if (typeof name === 'string' && name.startsWith(AUDIO_CACHE_PREFIX)) {
-        return name;
+      const reg = await Promise.race([
+        sw.ready,
+        new Promise((resolve) => setTimeout(() => resolve(null), 1500)),
+      ]);
+      const worker = reg?.active ?? reg?.waiting ?? null;
+      if (worker) {
+        const fromReady = await queryWorkerAudioCache(worker);
+        if (fromReady) return fromReady;
       }
     } catch {
-      // Fall back to cache key scan.
+      // Fall through to cache key scan.
     }
   }
 
   if (globalThis.caches && typeof globalThis.caches.keys === 'function') {
     try {
       const keys = await globalThis.caches.keys();
-      const found = keys.find((k) => k.startsWith(AUDIO_CACHE_PREFIX));
+      const found = keys.find((k) => k.startsWith(AUDIO_CACHE_PREFIX) && k !== 'french-bread-audio-runtime');
       if (found) return found;
     } catch {
       // Ignore cache lookup failure.
     }
   }
 
-  return FALLBACK_AUDIO_CACHE;
+  return null;
 }
 
 export async function getOfflineAudioStatus() {
@@ -522,6 +564,7 @@ export async function getOfflineAudioStatus() {
   }
   try {
     const cacheName = await resolveAudioCacheName();
+    if (!cacheName) return { available: false, cached: 0, total, cacheName: null };
     const cache = await globalThis.caches.open(cacheName);
     let cached = 0;
     for (const entry of entries) {
@@ -542,6 +585,15 @@ export async function cacheAllNormalAudio(onProgress) {
   }
 
   const cacheName = await resolveAudioCacheName();
+  if (!cacheName) {
+    return {
+      cached: 0,
+      total,
+      failed: total,
+      error: 'Offline service worker is still starting. Reload once online and try again.',
+    };
+  }
+
   const cache = await globalThis.caches.open(cacheName);
   let cached = 0;
   let failed = 0;
@@ -554,7 +606,7 @@ export async function cacheAllNormalAudio(onProgress) {
         cached += 1;
       } else {
         const res = await globalThis.fetch(url);
-        if (res && res.ok) {
+        if (res && res.status === 200) {
           await cache.put(url, res);
           cached += 1;
         } else {
@@ -567,5 +619,6 @@ export async function cacheAllNormalAudio(onProgress) {
     onProgress?.(i + 1, total);
   }
 
+  if (cached > 0) failedUrls.clear();
   return { cached, total, failed };
 }

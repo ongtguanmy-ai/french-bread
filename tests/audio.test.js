@@ -213,3 +213,215 @@ test('offline cache helper and record.js fail gracefully in Node', async (t) => 
   assert.equal(hasLastEcho(), false);
   assert.doesNotThrow(() => clearEcho());
 });
+
+test('cacheAllNormalAudio rejects HTTP 206 partial responses and avoids doomed runtime cache name', async (t) => {
+  const origNav = globalThis.navigator;
+  const origFetch = globalThis.fetch;
+  t.after(() => {
+    restoreGlobals();
+    Object.defineProperty(globalThis, 'navigator', { value: origNav, configurable: true, writable: true });
+    globalThis.fetch = origFetch;
+  });
+
+  const opened = [];
+  const putCalls = [];
+  const fakeCache = {
+    async match() { return null; },
+    async put(url, res) { putCalls.push({ url, status: res.status }); },
+  };
+  globalThis.caches = {
+    async keys() { return []; },
+    async open(name) { opened.push(name); return fakeCache; },
+  };
+  Object.defineProperty(globalThis, 'navigator', {
+    value: { serviceWorker: undefined },
+    configurable: true,
+    writable: true,
+  });
+
+  await initAudio(async () => ({
+    ok: true,
+    json: async () => ({
+      version: 1,
+      clips: { c1: { text: 'Bonjour', audioUrl: 'audio/c1.mp3', slowUrl: null } },
+    }),
+  }));
+
+  // No active SW and no french-bread-audio-* cache -> must NOT open 'french-bread-audio-runtime'
+  const noSwRes = await cacheAllNormalAudio();
+  assert.equal(opened.includes('french-bread-audio-runtime'), false, 'must not open doomed runtime cache');
+  assert.equal(noSwRes.cached, 0);
+  assert.equal(noSwRes.failed, 1);
+  assert.ok(typeof noSwRes.error === 'string' && noSwRes.error.length > 0);
+
+  // Active SW via ready.active when controller is null + fetch returns 206 -> must NOT call cache.put
+  const origMC = globalThis.MessageChannel;
+  t.after(() => { globalThis.MessageChannel = origMC; });
+  globalThis.MessageChannel = class FakeMC {
+    constructor() {
+      this.port1 = { onmessage: null };
+      this.port2 = { __port1: this.port1 };
+    }
+  };
+  Object.defineProperty(globalThis, 'navigator', {
+    value: {
+      serviceWorker: {
+        controller: null,
+        ready: Promise.resolve({
+          active: {
+            postMessage(_msg, ports) {
+              setTimeout(() => ports[0].__port1.onmessage?.({ data: { audioCache: 'french-bread-audio-abc123' } }), 1);
+            },
+          },
+        }),
+      },
+    },
+    configurable: true,
+    writable: true,
+  });
+  globalThis.fetch = async () => ({ ok: true, status: 206 });
+
+  const partialRes = await cacheAllNormalAudio();
+  assert.deepEqual(opened, ['french-bread-audio-abc123']);
+  assert.equal(putCalls.length, 0, 'cache.put must not be called for HTTP 206');
+  assert.equal(partialRes.failed, 1);
+});
+
+test('timeout handlers cancel underlying Audio and SpeechSynthesis playback', async (t) => {
+  t.after(restoreGlobals);
+  let pauseCount = 0;
+  globalThis.Audio = class HangingAudio {
+    constructor(src) {
+      this.src = src;
+      this.playbackRate = 1;
+      this.preservesPitch = true;
+    }
+    pause() { pauseCount += 1; }
+    play() { return new Promise(() => {}); }
+  };
+  await initAudio(async () => ({
+    ok: true,
+    json: async () => ({
+      version: 1,
+      clips: { slow_hang: { text: 'Bonjour', audioUrl: 'audio/hang.mp3', slowUrl: null } },
+    }),
+  }));
+  await playClip('slow_hang', { timeoutMs: 30 });
+  assert.ok(pauseCount >= 1, 'hanging Audio timeout must call el.pause()');
+
+  globalThis.Audio = origAudio;
+  globalThis.SpeechSynthesisUtterance = FakeUtterance;
+  const synth = makeFakeSynth([{ lang: 'fr-FR', name: 'Marie' }], () => {});
+  globalThis.speechSynthesis = synth;
+  await initAudio(async () => ({ ok: true, json: async () => ({ version: 1, clips: {} }) }));
+  const beforeCancels = synth.cancelCount;
+  await playClip('speech_hang', { text: 'Merci', timeoutMs: 30 });
+  assert.ok(synth.cancelCount >= beforeCancels + 2, `expected timeout cancel, before=${beforeCancels} after=${synth.cancelCount}`);
+});
+
+test('failedUrls ignores NotAllowedError and clears on online event', async (t) => {
+  const origWin = globalThis.window;
+  t.after(() => {
+    restoreGlobals();
+    globalThis.window = origWin;
+  });
+  const listeners = new Map();
+  globalThis.window = {
+    addEventListener(name, fn) {
+      listeners.set(name, [...(listeners.get(name) ?? []), fn]);
+    },
+  };
+
+  let attempt = 0;
+  globalThis.Audio = class FlakyAudio {
+    constructor(src) { this.src = src; }
+    pause() {}
+    play() {
+      attempt += 1;
+      if (attempt === 1) return Promise.reject({ name: 'NotAllowedError' });
+      if (attempt === 3) return Promise.reject(new Error('offline'));
+      setTimeout(() => { this.onplay?.(); this.onended?.(); }, 1);
+      return Promise.resolve();
+    }
+  };
+  await initAudio(async () => ({
+    ok: true,
+    json: async () => ({
+      version: 1,
+      clips: { clip_x: { text: 'Bonjour', audioUrl: 'audio/x.mp3', slowUrl: null } },
+    }),
+  }));
+
+  // 1st attempt: NotAllowedError -> falls back to none/speech, must NOT blacklist
+  await playClip('clip_x', { text: 'Bonjour', timeoutMs: 100 });
+  // 2nd attempt: succeeds as mp3
+  const r2 = await playClip('clip_x', { text: 'Bonjour', timeoutMs: 100 });
+  assert.equal(r2.source, 'mp3', 'NotAllowedError must not permanently blacklist mp3');
+
+  // 3rd attempt: network failure blacklists until 'online'
+  await playClip('clip_x', { text: 'Bonjour', timeoutMs: 100 });
+  for (const fn of listeners.get('online') ?? []) fn();
+  const r4 = await playClip('clip_x', { text: 'Bonjour', timeoutMs: 100 });
+  assert.equal(r4.source, 'mp3', 'online event must clear failedUrls');
+});
+
+test('record.js discards async onstop after clearEcho/stopAll and aborts late getUserMedia', async (t) => {
+  const { startRecording, stopAll, hasLastEcho: hasEcho, clearEcho: wipeEcho } = await import('../js/record.js');
+  const origNav = globalThis.navigator;
+  const origMR = globalThis.MediaRecorder;
+  const origURL = globalThis.URL;
+  t.after(() => {
+    stopAll();
+    wipeEcho();
+    Object.defineProperty(globalThis, 'navigator', { value: origNav, configurable: true, writable: true });
+    globalThis.MediaRecorder = origMR;
+    globalThis.URL = origURL;
+  });
+
+  let trackStopped = 0;
+  let resolveGUM = null;
+  const fakeStream = { getTracks: () => [{ stop() { trackStopped += 1; } }] };
+  Object.defineProperty(globalThis, 'navigator', {
+    value: {
+      mediaDevices: {
+        getUserMedia: () => new Promise((res) => { resolveGUM = res; }),
+      },
+    },
+    configurable: true,
+    writable: true,
+  });
+  let lastRecorder = null;
+  globalThis.MediaRecorder = class DeferredMR {
+    constructor() {
+      this.state = 'inactive';
+      this.mimeType = 'audio/webm';
+      this.ondataavailable = null;
+      this.onstop = null;
+      lastRecorder = this;
+    }
+    start() { this.state = 'recording'; }
+    stop() { this.state = 'inactive'; }
+  };
+  globalThis.URL = { createObjectURL: () => 'blob:fake', revokeObjectURL: () => {} };
+
+  // Case A: stopAll() + clearEcho() before async onstop fires
+  const states = [];
+  const pA = startRecording((s) => states.push(s));
+  resolveGUM(fakeStream);
+  await pA;
+  lastRecorder.ondataavailable?.({ data: { size: 12 } });
+  stopAll();
+  wipeEcho();
+  lastRecorder.onstop?.();
+  assert.equal(hasEcho(), false, 'async onstop must not resurrect discarded echo');
+  assert.equal(states.includes('stopped'), false, 'discarded onstop must not emit stopped state');
+
+  // Case B: stopAll() before getUserMedia resolves
+  const pB = startRecording(() => {});
+  stopAll();
+  resolveGUM(fakeStream);
+  const resB = await pB;
+  assert.equal(resB, null);
+  assert.ok(trackStopped >= 2, 'late getUserMedia stream tracks must stop immediately');
+});
+

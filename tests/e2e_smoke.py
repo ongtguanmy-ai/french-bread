@@ -124,14 +124,17 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             assert "complete" in (page.text_content("h1#main-title") or "").lower()
             checks += 1
 
-            # 5. Catch the Reply Mix: scene badge hidden until answered
+            # 5. Catch the Reply Mix: scene badge hidden until answered, dead Hide French removed post-answer
             page.goto(f"{base_url}index.html#/replies/mix", wait_until="networkidle")
             page.wait_for_selector("[data-reply-choice]")
             assert page.locator("[data-scene-badge]").count() == 0, "Mix leaked scene badge before answer!"
+            assert page.locator('[data-reply="toggle-fr"]').count() == 1
             page.click('[data-reply="toggle-fr"]')
             page.wait_for_selector('.french-main[lang="fr"]')
             page.locator("[data-reply-choice]").first.click()
             page.wait_for_selector("[data-scene-badge]")
+            assert page.locator('[data-reply="toggle-fr"]').count() == 0, "toggle-fr must disappear after answering"
+            assert page.locator('.french-main[lang="fr"]').count() == 1
             assert page.locator('[data-reply="next"]').count() == 1
             assert_no_overflow(page, f"{prefix_label}/replies-answered")
             checks += 1
@@ -197,7 +200,7 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             assert page.evaluate("() => JSON.parse(localStorage.getItem('frb1-state')).pins.includes('s1_bonjour_cafe')")
             checks += 1
 
-            # 9. Service Worker cache isolation (fresh context before sw.js has ever registered)
+            # 9. Service Worker cache isolation + live 206 Range slicing
             sw_ctx = browser.new_context(viewport=vp, color_scheme="light")
             sw_page = sw_ctx.new_page()
             sw_page.goto(f"{base_url}manifest.webmanifest", wait_until="networkidle")
@@ -208,24 +211,64 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
                   await caches.open('my-greek-god-keep-me');
                   await caches.open('french-bread-shell-stale');
                   await navigator.serviceWorker.register('./sw.js');
-                  await navigator.serviceWorker.ready;
+                  const reg = await navigator.serviceWorker.ready;
                   for (let i = 0; i < 30; i++) {
                     const keys = await caches.keys();
                     if (!keys.includes('french-bread-shell-stale') && keys.some(k => k.startsWith('french-bread-shell-'))) {
-                      return { keys };
+                      break;
                     }
                     await new Promise(r => setTimeout(r, 100));
                   }
-                  return { keys: await caches.keys() };
+                  const keys = await caches.keys();
+                  const audioCacheName = keys.find(k => k.startsWith('french-bread-audio-')) || await new Promise((resolve) => {
+                    const ch = new MessageChannel();
+                    ch.port1.onmessage = (ev) => resolve(ev.data?.audioCache);
+                    (navigator.serviceWorker.controller || reg.active).postMessage({ type: 'GET_CACHE_NAMES' }, [ch.port2]);
+                  });
+                  const cache = await caches.open(audioCacheName);
+                  const sampleUrl = new URL('./audio/range_test.mp3', location.href).href;
+                  await cache.put(new Request(sampleUrl), new Response(new Uint8Array([10, 20, 30, 40, 50, 60]), {
+                    status: 200,
+                    headers: { 'Content-Type': 'audio/mpeg' }
+                  }));
+                  // Reload so this page is controlled by sw.js, then request a byte range
+                  return { keys, sampleUrl };
                 }"""
             )
-            sw_ctx.close()
             if not sw_result.get("skipped"):
                 keys = sw_result["keys"]
                 assert "spanish-latte-keep-me" in keys, f"spanish-latte cache wiped: {keys}"
                 assert "my-greek-god-keep-me" in keys, f"my-greek-god cache wiped: {keys}"
                 assert "french-bread-shell-stale" not in keys, f"stale cache remained: {keys}"
                 assert any(k.startswith("french-bread-shell-") for k in keys), f"missing active shell cache: {keys}"
+                sw_page.goto(f"{base_url}index.html#/", wait_until="networkidle")
+                range_res = sw_page.evaluate(
+                    """async (url) => {
+                      const r = await fetch(url, { headers: { Range: 'bytes=0-3' } });
+                      const buf = new Uint8Array(await r.arrayBuffer());
+                      return { status: r.status, contentRange: r.headers.get('content-range'), len: buf.length, bytes: [...buf] };
+                    }""",
+                    sw_result["sampleUrl"],
+                )
+                assert range_res["status"] == 206, f"expected 206 Range slice, got {range_res}"
+                assert range_res["contentRange"] == "bytes 0-3/6", f"bad Content-Range: {range_res}"
+                assert range_res["bytes"] == [10, 20, 30, 40]
+            sw_ctx.close()
+            checks += 1
+
+            # 10. Cramming override after finishing Scene Speak (10 lines) first
+            cram_ctx = browser.new_context(viewport=vp, color_scheme="light")
+            cram_page = cram_ctx.new_page()
+            cram_page.goto(f"{base_url}index.html#/scene/s1/speak", wait_until="networkidle")
+            for _ in range(10):
+                cram_page.click('[data-speak="reveal"]')
+                cram_page.click('[data-speak="got-it"]')
+            cram_page.goto(f"{base_url}index.html#/speak/today", wait_until="networkidle")
+            cram_page.wait_for_selector('[data-speak="more"]')
+            cram_page.click('[data-speak="more"]')
+            cram_page.wait_for_selector('[data-speak="reveal"]')
+            assert "1 of 5" in (cram_page.text_content(".progress-line") or "")
+            cram_ctx.close()
             checks += 1
 
         assert not console_errors, f"Console errors on {prefix_label}/{vp_name}: {console_errors}"

@@ -3,6 +3,7 @@
 
 const MAX_RECORD_MS = 8000;
 
+let recordToken = 0;
 let activeRecorder = null;
 let activeStream = null;
 let stopTimer = null;
@@ -17,19 +18,24 @@ export function isMicSupported() {
   );
 }
 
+function stopStreamTracks(stream) {
+  if (!stream) return;
+  for (const track of stream.getTracks()) {
+    try {
+      track.stop();
+    } catch {
+      // Ignore stop error.
+    }
+  }
+}
+
 function releaseStream() {
   if (stopTimer) {
     clearTimeout(stopTimer);
     stopTimer = null;
   }
   if (activeStream) {
-    for (const track of activeStream.getTracks()) {
-      try {
-        track.stop();
-      } catch {
-        // Ignore stop error.
-      }
-    }
+    stopStreamTracks(activeStream);
     activeStream = null;
   }
   activeRecorder = null;
@@ -51,6 +57,7 @@ export async function startRecording(onStateChange) {
 
   bindVisibilityStop();
   stopAll();
+  const token = ++recordToken;
 
   try {
     if (globalThis.navigator?.audioSession) {
@@ -64,7 +71,14 @@ export async function startRecording(onStateChange) {
   try {
     stream = await globalThis.navigator.mediaDevices.getUserMedia({ audio: true });
   } catch {
-    onStateChange?.('error', 'Microphone access was declined.');
+    if (token === recordToken) {
+      onStateChange?.('error', 'Microphone access was declined.');
+    }
+    return null;
+  }
+
+  if (token !== recordToken || (typeof document !== 'undefined' && document.hidden)) {
+    stopStreamTracks(stream);
     return null;
   }
 
@@ -75,20 +89,19 @@ export async function startRecording(onStateChange) {
     recorder = new MediaRecorder(stream);
   } catch {
     releaseStream();
-    onStateChange?.('error', 'Could not start microphone recorder.');
+    if (token === recordToken) {
+      onStateChange?.('error', 'Could not start microphone recorder.');
+    }
     return null;
   }
 
   activeRecorder = recorder;
   recorder.ondataavailable = (ev) => {
+    if (token !== recordToken) return;
     if (ev.data && ev.data.size > 0) chunks.push(ev.data);
   };
   recorder.onstop = () => {
-    if (chunks.length > 0 && typeof URL?.createObjectURL === 'function') {
-      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
-      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
-      lastBlobUrl = URL.createObjectURL(blob);
-    }
+    const stale = token !== recordToken;
     releaseStream();
     try {
       if (globalThis.navigator?.audioSession) {
@@ -96,6 +109,12 @@ export async function startRecording(onStateChange) {
       }
     } catch {
       // Ignore.
+    }
+    if (stale) return;
+    if (chunks.length > 0 && typeof URL?.createObjectURL === 'function') {
+      if (lastBlobUrl) URL.revokeObjectURL(lastBlobUrl);
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      lastBlobUrl = URL.createObjectURL(blob);
     }
     onStateChange?.('stopped');
   };
@@ -106,12 +125,21 @@ export async function startRecording(onStateChange) {
         recorder.stop();
       } catch {
         releaseStream();
-        onStateChange?.('stopped');
+        if (token === recordToken) onStateChange?.('stopped');
       }
     }
   };
 
-  recorder.start();
+  try {
+    recorder.start();
+  } catch {
+    releaseStream();
+    if (token === recordToken) {
+      onStateChange?.('error', 'Could not start microphone recorder.');
+    }
+    return null;
+  }
+
   onStateChange?.('recording');
   stopTimer = setTimeout(stop, MAX_RECORD_MS);
   return { stop };
@@ -141,6 +169,7 @@ export function hasLastEcho() {
 }
 
 export function clearEcho() {
+  recordToken += 1;
   if (lastAudioEl) {
     try {
       lastAudioEl.pause();
@@ -156,6 +185,7 @@ export function clearEcho() {
 }
 
 export function stopAll() {
+  recordToken += 1;
   if (activeRecorder && activeRecorder.state === 'recording') {
     try {
       activeRecorder.stop();

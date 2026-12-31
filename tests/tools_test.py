@@ -179,6 +179,11 @@ class AudioSyncAndBuildTests(unittest.TestCase):
             self.assertIn("const CACHE_PREFIX = 'french-bread-';", sw)
             self.assertIn("k.startsWith(CACHE_PREFIX)", sw)
             self.assertIn("GET_CACHE_NAMES", sw)
+            self.assertNotIn("res && res.ok", sw)
+            self.assertIn("res.status === 200", sw)
+            self.assertIn("event.waitUntil(", sw)
+            self.assertIn("Content-Range", sw)
+            self.assertIn("status: 206", sw)
             self.assertNotIn("s1_bonjour_cafe.mp3", sw.split("SHELL_ASSETS")[1].split("];")[0])
 
             # Absolute path rejection

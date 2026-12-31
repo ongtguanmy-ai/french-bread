@@ -140,6 +140,45 @@ const SHELL_CACHE = {json.dumps(shell_cache)};
 const AUDIO_CACHE = {json.dumps(audio_cache)};
 const SHELL_ASSETS = {shell_json};
 
+async function buildRangeResponse(cachedRes, rangeHeader) {{
+  const buf = await cachedRes.arrayBuffer();
+  const total = buf.byteLength;
+  const match = /^bytes=(\\d*)-(\\d*)$/.exec(String(rangeHeader || '').trim());
+  if (!match || total === 0) {{
+    return new Response(null, {{
+      status: 416,
+      headers: {{ 'Content-Range': `bytes */${{total}}` }},
+    }});
+  }}
+  let start;
+  let end;
+  if (match[1] === '' && match[2] !== '') {{
+    const suffix = parseInt(match[2], 10);
+    start = Math.max(0, total - suffix);
+    end = total - 1;
+  }} else {{
+    start = match[1] ? parseInt(match[1], 10) : 0;
+    end = match[2] ? Math.min(parseInt(match[2], 10), total - 1) : total - 1;
+  }}
+  if (Number.isNaN(start) || Number.isNaN(end) || start > end || start >= total) {{
+    return new Response(null, {{
+      status: 416,
+      headers: {{ 'Content-Range': `bytes */${{total}}` }},
+    }});
+  }}
+  const slice = buf.slice(start, end + 1);
+  return new Response(slice, {{
+    status: 206,
+    statusText: 'Partial Content',
+    headers: {{
+      'Content-Type': cachedRes.headers.get('Content-Type') || 'audio/mpeg',
+      'Accept-Ranges': 'bytes',
+      'Content-Range': `bytes ${{start}}-${{end}}/${{total}}`,
+      'Content-Length': String(slice.byteLength),
+    }},
+  }});
+}}
+
 self.addEventListener('install', (event) => {{
   event.waitUntil(
     caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS))
@@ -172,16 +211,28 @@ self.addEventListener('fetch', (event) => {{
   if (url.origin !== self.location.origin) return;
 
   if (url.pathname.endsWith('.mp3')) {{
+    const canonicalReq = new Request(url.href);
+    const rangeHeader = req.headers.get('range');
     event.respondWith(
-      caches.open(AUDIO_CACHE).then((cache) =>
-        cache.match(req).then((cached) => {{
-          if (cached) return cached;
-          return fetch(req).then((res) => {{
-            if (res && res.ok) cache.put(req, res.clone());
-            return res;
-          }});
-        }})
-      )
+      caches.open(AUDIO_CACHE).then(async (cache) => {{
+        const cached = await cache.match(canonicalReq);
+        if (cached) {{
+          return rangeHeader ? buildRangeResponse(cached, rangeHeader) : cached;
+        }}
+        if (rangeHeader) {{
+          event.waitUntil(
+            fetch(canonicalReq)
+              .then((fullRes) => (fullRes && fullRes.status === 200 ? cache.put(canonicalReq, fullRes) : null))
+              .catch(() => null)
+          );
+          return fetch(req);
+        }}
+        const res = await fetch(req);
+        if (res && res.status === 200) {{
+          event.waitUntil(cache.put(canonicalReq, res.clone()).catch(() => null));
+        }}
+        return res;
+      }})
     );
     return;
   }}
@@ -189,8 +240,10 @@ self.addEventListener('fetch', (event) => {{
   if (url.pathname.endsWith('/audio/manifest.json')) {{
     event.respondWith(
       fetch(req).then((res) => {{
-        if (res && res.ok) {{
-          caches.open(SHELL_CACHE).then((c) => c.put(req, res.clone()));
+        if (res && res.status === 200) {{
+          event.waitUntil(
+            caches.open(SHELL_CACHE).then((c) => c.put(req, res.clone())).catch(() => null)
+          );
         }}
         return res;
       }}).catch(() => caches.match(req))

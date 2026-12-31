@@ -188,7 +188,9 @@ function bootstrapCheck() {
       }
     });
     downloadBtn.disabled = false;
-    if (res.failed === 0) {
+    if (res.error) {
+      showMessage(downloadFeedback, res.error, false);
+    } else if (res.failed === 0) {
       showMessage(downloadFeedback, `Saved ${res.cached} of ${res.total} audio clips for offline use.`, true);
     } else {
       showMessage(downloadFeedback, `Saved ${res.cached} of ${res.total} clips (${res.failed} failed). Try again online.`, false);
