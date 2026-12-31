@@ -58,6 +58,12 @@ def assert_no_overflow(page, label: str) -> None:
     assert metrics["tr"] <= metrics["iw"] - 4, f"Header theme toggle clipped on {label}: {metrics}"
 
 
+def assert_fits_one_screen(page, label: str) -> None:
+    """Practice steps and the scene list must need no vertical scrolling on a phone."""
+    extra = page.evaluate("() => document.documentElement.scrollHeight - window.innerHeight")
+    assert extra <= 0, f"{label} needs {extra}px of vertical scrolling"
+
+
 def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
     checks = 0
     for vp_name, vp in (("mobile", {"width": 390, "height": 844}), ("desktop", {"width": 1280, "height": 800})):
@@ -118,8 +124,11 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             # 4. Scene free-play: s1 lets learner navigate all 10 lines freely
             page.goto(f"{base_url}index.html#/scene/s1/speak", wait_until="networkidle")
             assert "1 of 10" in (page.text_content(".progress-line") or "")
-            for _ in range(10):
+            page.set_viewport_size({"width": 390, "height": 664})  # phone browser with toolbars showing
+            for i in range(10):
+                assert_fits_one_screen(page, f"{prefix_label}/scene-prompt-{i}")
                 page.click('[data-speak="reveal"]')
+                assert_fits_one_screen(page, f"{prefix_label}/scene-reveal-{i}")
                 page.click('[data-speak="got-it"]')
             assert "complete" in (page.text_content("h1#main-title") or "").lower()
             checks += 1
@@ -137,6 +146,13 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             assert page.locator('.french-main[lang="fr"]').count() == 1
             assert page.locator('[data-reply="next"]').count() == 1
             assert_no_overflow(page, f"{prefix_label}/replies-answered")
+            assert_fits_one_screen(page, f"{prefix_label}/replies-answered")
+            page.goto(f"{base_url}index.html#/", wait_until="networkidle")
+            assert_fits_one_screen(page, f"{prefix_label}/home")
+            page.click('[data-scene-toggle="s4"]')
+            assert page.locator(".scene-actions:visible").count() == 1, "one scene opens at a time"
+            assert_fits_one_screen(page, f"{prefix_label}/home-s4-open")
+            page.set_viewport_size(vp)
             checks += 1
 
             # 6. Pocket Phrasebook: 84 -> 60/24 speaker filter, accent-insensitive search, pin persistence

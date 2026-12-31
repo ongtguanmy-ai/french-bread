@@ -88,6 +88,8 @@ function bootstrap() {
   let pocketState = { sceneId: 'all', speaker: 'all', pinnedOnly: false, query: '' };
   let cribTab = 'silent';
   let activeMic = null;
+  const phone = window.matchMedia('(max-width: 639px)');
+  let openSceneId = SCENES[0].id; // phones list all six scenes and open one at a time
 
   function announce(msg) {
     if (!liveRegion) return;
@@ -146,17 +148,24 @@ function bootstrap() {
           ${SCENES.map((s) => {
             const st = sceneStats(state, s.id);
             return `
-              <article class="scene-card">
-                <div class="scene-head">
-                  <div class="scene-meta">
-                    ${plaque(s)}
-                    <h3>${esc(s.titleEn)}</h3>
-                    <p class="small muted">${esc(s.subtitle)}</p>
-                    <p class="small muted tabular">${st.sticking}/${st.totalLines} sticking, ${st.caught}/${st.totalReplies} caught</p>
+              <article class="scene-card${s.id === openSceneId ? ' is-open' : ''}">
+                ${phone.matches ? `
+                  <h3><button type="button" class="scene-toggle" data-scene-toggle="${s.id}" aria-expanded="${s.id === openSceneId}" aria-controls="scene-actions-${s.id}">
+                    ${plaque(s)}<span>${esc(s.titleEn)}</span>${icon('open')}
+                  </button></h3>
+                ` : `
+                  <div class="scene-head">
+                    <div class="scene-meta">
+                      ${plaque(s)}
+                      <h3>${esc(s.titleEn)}</h3>
+                      <p class="small muted">${esc(s.subtitle)}</p>
+                      <p class="small muted tabular">${st.sticking}/${st.totalLines} sticking, ${st.caught}/${st.totalReplies} caught</p>
+                    </div>
+                    <div class="scene-art">${renderArt(s.artId, { size: 56 })}</div>
                   </div>
-                  <div class="scene-art">${renderArt(s.artId, { size: 56 })}</div>
-                </div>
-                <div class="scene-actions">
+                `}
+                <div class="scene-actions" id="scene-actions-${s.id}">
+                  ${phone.matches ? `<p class="small muted tabular">${st.sticking}/${st.totalLines} sticking, ${st.caught}/${st.totalReplies} caught</p>` : ''}
                   <a class="btn btn-secondary" href="#/scene/${s.id}/speak" aria-label="Speak: ${esc(s.titleEn)}">Speak</a>
                   <a class="btn btn-quiet" href="#/scene/${s.id}/replies" aria-label="Replies: ${esc(s.titleEn)}">Replies</a>
                   <a class="btn btn-quiet" href="#/scene/${s.id}/pocket" aria-label="Pocket: ${esc(s.titleEn)}">Pocket</a>
@@ -246,12 +255,12 @@ function bootstrap() {
         ${BACK_LINK}
         <span class="progress-line">${isToday ? `${esc(heading)}, ` : ''}${speakSession.idx + 1} of ${speakSession.queue.length}</span>
       </div>
-      <article class="practice-card">
+      <article class="practice-card${speakSession.revealed ? ' is-answered' : ''}">
         <div class="practice-body">
           <div class="scene-label">${plaque(lineScene)}<span class="small muted">${esc(lineScene.titleEn)}</span></div>
           <div class="stack-tight">
             <h1 id="main-title" tabindex="-1" class="prompt-en${speakSession.revealed ? ' is-answered' : ''}">“${esc(line.en)}”</h1>
-            <p class="muted small">${esc(line.context)}</p>
+            <p class="muted small prompt-context">${esc(line.context)}</p>
           </div>
           ${line.etiquette ? `<p class="etiquette-note">${esc(line.etiquette)}</p>` : ''}
 
@@ -262,7 +271,7 @@ function bootstrap() {
               <div class="btn-row">
                 <button type="button" class="btn btn-secondary" data-speak="play">${icon('listen')}Listen</button>
                 <button type="button" class="btn btn-quiet" data-speak="slow">Slow</button>
-                ${micOk ? `<button type="button" class="btn btn-quiet" data-speak="mic">${speakSession.micState === 'recording' ? `${icon('stop')}Stop echo` : `${icon('mic')}Record echo`}</button>` : ''}
+                ${micOk ? `<button type="button" class="btn btn-quiet" data-speak="mic" aria-label="${speakSession.micState === 'recording' ? 'Stop echo' : 'Record echo'}">${speakSession.micState === 'recording' ? `${icon('stop')}Stop echo` : `${icon('mic')}<span${canPlayEcho ? ' class="wide-only"' : ''}>Record echo</span>`}</button>` : ''}
                 ${micOk && canPlayEcho ? '<button type="button" class="btn btn-quiet" data-speak="echo-play">Play echo</button>' : ''}
               </div>
               ${speakSession.micMsg ? `<p class="small muted">${esc(speakSession.micMsg)}</p>` : ''}
@@ -274,7 +283,7 @@ function bootstrap() {
                   <p><strong lang="fr">${esc(reply.fr)}</strong></p>
                   <p class="small muted">${esc(reply.en)}</p>
                 </div>
-                <button type="button" class="btn btn-quiet" data-speak="reply-play">${icon('listen')}Hear reply</button>
+                <button type="button" class="btn btn-quiet" data-speak="reply-play" aria-label="Hear reply">${icon('listen')}<span class="wide-only">Hear reply</span></button>
               </div>
             ` : ''}
             <div class="next-bar grade-row">
@@ -372,7 +381,7 @@ function bootstrap() {
         ${BACK_LINK}
         <span class="progress-line">${replySession.idx + 1} of ${replySession.queue.length}</span>
       </div>
-      <article class="practice-card">
+      <article class="practice-card${answered ? ' is-answered' : ''}">
         <div class="practice-body">
           ${showBadge ? `<div class="scene-label">${plaque(replyScene, ` data-scene-badge="${esc(replyScene.id)}"`)}<span class="small muted">${esc(replyScene.titleEn)}</span></div>` : ''}
           <h1 id="main-title" tabindex="-1" class="prompt-en${answered ? ' is-answered' : ''}">What did they just say?</h1>
@@ -549,6 +558,8 @@ function bootstrap() {
     const route = parseRoute(window.location.hash);
     document.title = pageTitleForRoute(route);
     syncNav(route);
+    document.body.classList.toggle('is-practice', /^(speak|replies)-/.test(route.view));
+    window.scrollTo(0, 0);
 
     if (route.view === 'home') renderHome();
     else if (route.view === 'speak-today') startSpeak('today');
@@ -570,6 +581,16 @@ function bootstrap() {
   root.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('button');
     if (!btn) return;
+
+    if (btn.dataset.sceneToggle) {
+      openSceneId = btn.dataset.sceneToggle === openSceneId ? null : btn.dataset.sceneToggle;
+      root.querySelectorAll('[data-scene-toggle]').forEach((b) => {
+        const open = b.dataset.sceneToggle === openSceneId;
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+        b.closest('.scene-card').classList.toggle('is-open', open);
+      });
+      return;
+    }
 
     // Speak actions
     const speakAction = btn.dataset.speak;
@@ -768,6 +789,9 @@ function bootstrap() {
   });
 
   window.addEventListener('hashchange', renderCurrentRoute);
+  phone.addEventListener?.('change', () => {
+    if (parseRoute(window.location.hash).view === 'home') renderHome();
+  });
 
   initAudio().then(() => {
     if (parseRoute(window.location.hash).view === 'home') {

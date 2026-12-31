@@ -1045,6 +1045,202 @@ dialog p {
   }
 }
 
+/* Phones: one practice step, or all six scenes, per screen without scrolling */
+@media (max-width: 639px) {
+  .wide-only,
+  .quick-links,
+  .is-practice .site-header {
+    display: none;
+  }
+
+  .page-shell {
+    padding-top: var(--space-2);
+    padding-bottom: var(--space-1);
+  }
+
+  .plaque {
+    padding: 0 var(--space-1);
+    font-size: var(--text-body);
+    line-height: 1.5;
+  }
+
+  .home-top,
+  .home-actions {
+    gap: var(--space-1);
+  }
+
+  .home-actions {
+    grid-template-columns: auto auto;
+  }
+
+  .home-actions .btn {
+    padding: 0 var(--space-1);
+    font-size: var(--text-caption);
+  }
+
+  .page-section {
+    margin-top: var(--space-2);
+  }
+
+  .scene-grid {
+    gap: 0;
+    margin-top: var(--space-1);
+  }
+
+  .scene-card {
+    gap: 0;
+    padding: 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+  }
+
+  .scene-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    width: 100%;
+    min-height: var(--tap);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: var(--text-caption);
+    font-weight: 700;
+    line-height: 1.2;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .scene-toggle .plaque {
+    flex-shrink: 0;
+  }
+
+  .scene-toggle .icon {
+    margin-left: auto;
+    transition: transform 160ms var(--ease-out);
+  }
+
+  .is-open .scene-toggle .icon {
+    transform: rotate(180deg);
+  }
+
+  .scene-card:not(.is-open) .scene-actions {
+    display: none;
+  }
+
+  .scene-actions {
+    padding-bottom: var(--space-1);
+  }
+
+  .scene-actions p {
+    grid-column: 1 / -1;
+  }
+
+  .is-practice .page-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - 8px);
+    min-height: calc(100dvh - 8px);
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+
+  .view-top {
+    margin-bottom: 0;
+  }
+
+  .practice-card {
+    display: flex;
+    flex: 1;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .practice-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: 0;
+  }
+
+  .done-card {
+    display: grid;
+    flex: none;
+    padding: var(--space-2) 0;
+  }
+
+  .practice-card:not(.is-answered) .practice-body {
+    gap: var(--space-2);
+  }
+
+  .next-bar {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+    background: var(--bg);
+  }
+
+  .french-reveal {
+    padding-top: var(--space-1);
+  }
+
+  .reply-strip {
+    flex-wrap: nowrap;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .choice-btn {
+    padding: var(--space-1) var(--space-2);
+  }
+
+  /* Once answered, drop what the learner has already used */
+  .is-answered .prompt-context,
+  .is-answered .etiquette-note,
+  .is-answered .feedback-msg,
+  .is-answered .choice-btn:not(.is-correct, .is-wrong) {
+    display: none;
+  }
+}
+
+/* Short screens, such as a phone browser with its toolbars showing */
+@media (max-width: 639px) and (max-height: 700px) {
+  .offline-note {
+    display: none;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 650px) {
+  .practice-card .french-main {
+    font-size: var(--text-headline);
+  }
+}
+
+/* Smallest screens, such as an iPhone SE browser */
+@media (max-width: 639px) and (max-height: 600px) {
+  .home-top .tabular,
+  .is-answered .scene-label {
+    display: none;
+  }
+
+  #scenes-heading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .scene-card.is-open .scene-actions p {
+    display: none;
+  }
+}
+
 /* Very narrow phones: the emblem alone carries the brand */
 @media (max-width: 389px) {
   .brand-name {
