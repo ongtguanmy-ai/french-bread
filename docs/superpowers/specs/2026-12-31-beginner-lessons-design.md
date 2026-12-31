@@ -28,3 +28,9 @@ Locks, points, streaks, grammar lessons, or resuming part-way through a lesson.
 
 ## Tests
 Every lesson phrase exists, has a clip and is taught before it is tested; daily practice never asks for an unmet line; old backups restore; a whole lesson runs in the browser with no scrolling on a phone.
+
+## Update: 19 lessons
+Eleven more lessons (`l9` to `l19`), approved by the user on condition that no new audio was made. They use every remaining recording except *Je viens de Londres*.
+- **Parts:** Home shows one part at a time (Basics, Out & about, Going further) so it still fits one phone screen. Lesson ids are permanent; the number shown is the position in the path.
+- **What Parisians say:** replies are heard and recognised twice, never spoken, and show a possible answer. They count towards "caught".
+- **Sounds:** two lessons reuse the crib recordings, with a one-line tip.

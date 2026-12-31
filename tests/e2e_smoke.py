@@ -66,41 +66,40 @@ def assert_fits_one_screen(page, label: str) -> None:
 
 ALL_LESSONS_DONE = """() => {
   const s = JSON.parse(localStorage.getItem('frb1-state') || '{"v":1,"lines":{},"replies":{},"pins":[]}');
-  s.lessons = Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((n) => ['l' + n, 1]));
+  s.lessons = Object.fromEntries(Array.from({ length: 19 }, (_, i) => ['l' + (i + 1), 1]));
   localStorage.setItem('frb1-state', JSON.stringify(s));
 }"""
 
 
 def run_lesson(page, label: str) -> list[str]:
     """Walk one lesson as a beginner: miss one meaning and one phrase, then finish."""
+    steps = page.evaluate("""async () => {
+      const { planLesson } = await import(new URL('js/session.js', location.href).href);
+      return planLesson(location.hash.split('/')[2]);
+    }""")
     kinds: list[str] = []
     missed: set[str] = set()
-    for _ in range(60):
-        if page.locator(".done-card").count():
-            break
-        kind = page.get_attribute("[data-step]", "data-step")
+    while len(kinds) < len(steps):
+        n = len(kinds)
+        step = steps[n]
+        kind = step["kind"]
         kinds.append(kind)
-        assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}")
-        if kind == "recognise":
-            miss = kind not in missed
+        assert page.get_attribute("[data-step]", "data-step") == kind
+        assert_fits_one_screen(page, f"{label}/{n}-{kind}")
+        miss = kind in ("recognise", "say") and kind not in missed
+        if miss:
             missed.add(kind)
-            wanted = page.evaluate(
-                """async (miss) => {
-                  const { getPhraseById, LESSONS } = await import(new URL('js/scenes.js', location.href).href);
-                  const { planLesson } = await import(new URL('js/session.js', location.href).href);
-                  const id = planLesson(location.hash.split('/')[2])[4].id;
-                  const ids = [...document.querySelectorAll('[data-lesson-choice]')].map((b) => b.dataset.lessonChoice);
-                  return miss ? ids.find((x) => x !== id) : ids[0];
-                }""", miss)
-            page.click(f'[data-lesson-choice="{wanted}"]')
-            assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}-answered")
+            steps.insert(min(n + 3, len(steps)), step)
+        if kind == "recognise":
+            right = f'[data-lesson-choice="{step["id"]}"]'
+            page.locator(f"[data-lesson-choice]:not({right})" if miss else right).first.click()
+            assert_fits_one_screen(page, f"{label}/{n}-{kind}-answered")
             page.click('[data-lesson="next"]')
         elif kind == "say":
             assert page.locator('.french-main').count() == 0, "answer shown before the learner tried"
             page.click('[data-lesson="reveal"]')
-            assert_fits_one_screen(page, f"{label}/{len(kinds)}-{kind}-revealed")
-            page.click('[data-lesson="shaky"]' if kind not in missed else '[data-lesson="got-it"]')
-            missed.add(kind)
+            assert_fits_one_screen(page, f"{label}/{n}-{kind}-revealed")
+            page.click('[data-lesson="shaky"]' if miss else '[data-lesson="got-it"]')
         else:
             assert page.locator('.french-main[lang="fr"]').count() == 1
             page.click('[data-lesson="next"]')
@@ -157,10 +156,15 @@ def run_prefix_suite(browser, base_url: str, prefix_label: str) -> int:
             page.click(".home-actions .btn-primary")
             page.wait_for_selector("[data-step]")
             kinds = run_lesson(page, f"{prefix_label}/lesson-1")
-            assert kinds[0] == "listen" and len(kinds) > 24, f"misses must come back: {kinds}"
+            assert kinds[0] == "listen" and len(kinds) == 26, f"misses must come back: {kinds}"
             page.goto(f"{base_url}index.html#/", wait_until="networkidle")
             assert page.text_content(".home-actions .btn-primary") == "Start lesson 2"
             assert page.locator(".lesson-stop.is-done").count() == 1
+            for part in ("Out & about", "Going further"):
+                page.click(f'[data-lesson-part="{part}"]')
+                assert_fits_one_screen(page, f"{prefix_label}/home-{part}")
+            page.goto(f"{base_url}index.html#/lesson/l9", wait_until="networkidle")
+            assert "say" not in run_lesson(page, f"{prefix_label}/lesson-l9"), "replies are understood, not spoken"
             page.goto(f"{base_url}index.html#/speak/today", wait_until="networkidle")
             assert "Nothing to revise" in (page.text_content("h1#main-title") or "")
             page.set_viewport_size(vp)

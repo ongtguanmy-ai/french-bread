@@ -163,22 +163,29 @@ export function completeLesson(state, lessonId, day) {
   return { ...state, lessons: { ...state.lessons, [lessonId]: day } };
 }
 
-// Two phrases at a time: hear and repeat both, recognise both, then say both.
+// Two phrases at a time. What the learner says: hear and repeat both, recognise both, say both.
+// What a Parisian says (a reply) only needs understanding: hear it, recognise it, and again at the end.
 export function planLesson(lessonId) {
   const ids = getLessonById(lessonId)?.phrases ?? [];
   const steps = [];
   for (let i = 0; i < ids.length; i += 2) {
     const pair = ids.slice(i, i + 2);
-    for (const id of pair) steps.push({ kind: 'listen', id }, { kind: 'repeat', id });
+    for (const id of pair) {
+      steps.push({ kind: 'listen', id });
+      if (!getReplyById(id)) steps.push({ kind: 'repeat', id });
+    }
     for (const id of [...pair].reverse()) steps.push({ kind: 'recognise', id });
-    for (const id of pair) steps.push({ kind: 'say', id });
+    for (const id of pair) if (!getReplyById(id)) steps.push({ kind: 'say', id });
   }
+  for (const id of ids) if (getReplyById(id)) steps.push({ kind: 'recognise', id });
   return steps;
 }
 
 export function pickMeaningChoices(phraseId, lessonId, seed = 1) {
   const rng = mulberry32(seed);
-  const others = (getLessonById(lessonId)?.phrases ?? []).filter((id) => id !== phraseId);
+  const tooAlike = getReplyById(phraseId)?.tooAlike ?? [];
+  const others = (getLessonById(lessonId)?.phrases ?? [])
+    .filter((id) => id !== phraseId && !tooAlike.includes(id));
   const ids = [phraseId, ...shuffleWithRng(others, rng).slice(0, 2)];
   return shuffleWithRng(ids, rng)
     .map((id) => ({ id, en: getPhraseById(id).en, correct: id === phraseId }));

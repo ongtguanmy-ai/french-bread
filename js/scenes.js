@@ -1351,12 +1351,25 @@ export const STARTERS = Object.freeze([
   { id: 'ls_reservation', fr: 'Une réservation', ttsText: 'Une réservation.', en: 'A reservation', phonetic: 'oon ray-zair-vah-SYOHN', voice: 'traveler' },
   { id: 'ls_petit_dejeuner', fr: 'Le petit-déjeuner', ttsText: 'Le petit-déjeuner.', en: 'Breakfast', phonetic: 'luh puh-tee day-zhuh-NAY', voice: 'traveler' },
   { id: 'ls_bonne_journee', fr: 'Bonne journée !', ttsText: 'Bonne journée !', en: 'Have a good day!', phonetic: 'bun zhoor-NAY', voice: 'traveler' },
+  { id: 'cr_paris', fr: 'Paris', ttsText: 'Paris', en: 'Paris', phonetic: 'pa-REE', tip: 'The final s is silent.', voice: 'local' },
+  { id: 'cr_droit', fr: 'Tout droit', ttsText: 'tout droit', en: 'Straight ahead', phonetic: 'too DRWAH', tip: 'Both final t letters are silent.', voice: 'local' },
+  { id: 'cr_un_deux', fr: 'Lentement', ttsText: 'lentement', en: 'Slowly', phonetic: 'lahnt-MAHN', tip: '“en” sounds like “ahn”, through the nose. The final t is silent.', voice: 'local' },
+  { id: 'cr_bon', fr: 'Bon', ttsText: 'bon', en: 'Good', phonetic: 'bohn', tip: '“on” is said through the nose. Do not finish the n.', voice: 'local' },
+  { id: 'cr_pain', fr: 'Un pain', ttsText: 'un pain', en: 'A loaf of bread', phonetic: 'uhn PAHN', tip: '“ain” is said through the nose, with a slight smile.', voice: 'traveler' },
+  { id: 'cr_vin', fr: 'Vin rouge', ttsText: 'vin rouge', en: 'Red wine', phonetic: 'vahn ROOZH', tip: '“in” has the same sound as in “pain”.', voice: 'traveler' },
+  { id: 'cr_ou_est', fr: 'Où', ttsText: 'où', en: 'Where', phonetic: 'oo', tip: '“ou” always sounds like the “oo” in food.', voice: 'local' },
+  { id: 'cr_eau', fr: 'De l’eau', ttsText: 'de l’eau', en: 'Some water', phonetic: 'duh LOH', tip: '“eau” sounds like “oh”.', voice: 'traveler' },
+  { id: 'cr_eu', fr: 'Deux', ttsText: 'deux', en: 'Two', phonetic: 'duh', tip: 'Round your lips for “eu”. The x is silent.', voice: 'traveler' },
+  { id: 'cr_tu_vs_tout', fr: 'La rue, la roue', ttsText: 'la rue, la roue', en: 'The street, the wheel', phonetic: 'la r-EW, la ROO', tip: 'For “u”, say “ee” with your lips pushed forward. “ou” is a plain “oo”.', voice: 'local' },
+  { id: 'cr_les_amis', fr: 'Les amis', ttsText: 'les amis', en: 'Friends', phonetic: 'lay zah-MEE', tip: 'The s joins the next word and sounds like z.', voice: 'local' },
+  { id: 'cr_un_euro', fr: 'Un euro', ttsText: 'un euro', en: 'One euro', phonetic: 'uhn nuh-ROH', tip: 'The n slides into the next word.', voice: 'traveler' },
 ]);
 
-// Taught in this order; phrase ids are STARTERS or LINES.
+// Taught in this order. Ids are saved in progress, so they never change; phrase ids are STARTERS, LINES or REPLIES.
 export const LESSONS = Object.freeze([
   {
     id: 'l1',
+    part: 'Basics',
     title: 'First words',
     phrases: [
       'cr_bonjour_careful',
@@ -1369,6 +1382,7 @@ export const LESSONS = Object.freeze([
   },
   {
     id: 'l2',
+    part: 'Basics',
     title: 'Getting unstuck',
     phrases: [
       'cr_oi',
@@ -1380,6 +1394,7 @@ export const LESSONS = Object.freeze([
   },
   {
     id: 'l3',
+    part: 'Basics',
     title: 'Bakery',
     phrases: [
       'ls_un_cafe',
@@ -1391,7 +1406,21 @@ export const LESSONS = Object.freeze([
     ],
   },
   {
+    id: 'l9',
+    part: 'Basics',
+    title: 'Counter questions',
+    phrases: [
+      'r1_sur_place',
+      'r1_avec_ceci',
+      'r1_ca_sera_tout',
+      'r1_carte_especes',
+      'r4_sans_contact',
+      'r4_aider',
+    ],
+  },
+  {
     id: 'l4',
+    part: 'Basics',
     title: 'Bistro',
     phrases: [
       'ls_table_deux',
@@ -1403,7 +1432,33 @@ export const LESSONS = Object.freeze([
     ],
   },
   {
+    id: 'l10',
+    part: 'Basics',
+    title: 'Waiter’s questions',
+    phrases: [
+      'r2_reserve',
+      'r2_choisi',
+      'r2_boisson',
+      'r2_dessert_cafe',
+      'r6_bien_sur',
+    ],
+  },
+  {
+    id: 'l18',
+    part: 'Basics',
+    title: 'Silent & nasal',
+    phrases: [
+      'cr_paris',
+      'cr_droit',
+      'cr_un_deux',
+      'cr_bon',
+      'cr_pain',
+      'cr_vin',
+    ],
+  },
+  {
     id: 'l5',
+    part: 'Out & about',
     title: 'Metro',
     phrases: [
       'ls_ticket_metro',
@@ -1415,7 +1470,34 @@ export const LESSONS = Object.freeze([
     ],
   },
   {
+    id: 'l11',
+    part: 'Out & about',
+    title: 'Directions',
+    phrases: [
+      's6_excusez_moi',
+      's3_pres_dici',
+      's3_gauche_droite',
+      's3_tout_droit',
+      's3_navigo',
+      's3_taxi_adresse',
+    ],
+  },
+  {
+    id: 'l12',
+    part: 'Out & about',
+    title: 'Directions & times',
+    phrases: [
+      'r3_ligne_quatre',
+      'r3_cinq_minutes',
+      'r3_premiere_droite',
+      'r3_prochain_arret',
+      'r4_fermons',
+      'r5_petit_dejeuner',
+    ],
+  },
+  {
     id: 'l6',
+    part: 'Out & about',
     title: 'Shops & museums',
     phrases: [
       's4_bonjour_regarde',
@@ -1427,6 +1509,7 @@ export const LESSONS = Object.freeze([
   },
   {
     id: 'l7',
+    part: 'Out & about',
     title: 'Hotel',
     phrases: [
       'ls_reservation',
@@ -1439,6 +1522,7 @@ export const LESSONS = Object.freeze([
   },
   {
     id: 'l8',
+    part: 'Out & about',
     title: 'Small talk',
     phrases: [
       's6_un_peu_francais',
@@ -1449,7 +1533,87 @@ export const LESSONS = Object.freeze([
       's6_au_revoir',
     ],
   },
+  {
+    id: 'l13',
+    part: 'Out & about',
+    title: 'Check-in & chat',
+    phrases: [
+      'r5_passeport',
+      'r5_troisieme_etage',
+      'r5_cle_wifi',
+      'r6_venez_dou',
+      'r6_premiere_fois',
+      'r6_bon_sejour',
+    ],
+  },
+  {
+    id: 'l14',
+    part: 'Going further',
+    title: 'Sizes & colours',
+    phrases: [
+      's4_autre_taille',
+      'r4_taille',
+      's4_autre_couleur',
+      's4_essayer',
+      's4_sans_contact',
+      's4_audioguide',
+    ],
+  },
+  {
+    id: 'l15',
+    part: 'Going further',
+    title: 'Hotel help',
+    phrases: [
+      's5_nom_est',
+      's5_ascenseur',
+      's5_appeler_taxi',
+      's5_pharmacie',
+      's5_mal_tete',
+      's5_depart',
+    ],
+  },
+  {
+    id: 'l16',
+    part: 'Going further',
+    title: 'Bakery extras',
+    phrases: [
+      's1_bonjour_cafe',
+      's1_baguette',
+      's1_pain_chocolat',
+      's1_sur_place',
+      's1_sans_sucre',
+      's1_lait_avoine',
+    ],
+  },
+  {
+    id: 'l17',
+    part: 'Going further',
+    title: 'Bistro extras',
+    phrases: [
+      's2_je_vais_prendre',
+      's2_verre_vin',
+      's2_vegetarien',
+      's2_sans_noix',
+      's2_delicieux',
+      's1_cest_combien',
+    ],
+  },
+  {
+    id: 'l19',
+    part: 'Going further',
+    title: 'Vowels & links',
+    phrases: [
+      'cr_ou_est',
+      'cr_eau',
+      'cr_eu',
+      'cr_tu_vs_tout',
+      'cr_les_amis',
+      'cr_un_euro',
+    ],
+  },
 ]);
+
+export const LESSON_PARTS = Object.freeze([...new Set(LESSONS.map((l) => l.part))]);
 
 const SCENE_MAP = new Map(SCENES.map((s) => [s.id, s]));
 const LINE_MAP = new Map(LINES.map((l) => [l.id, l]));
@@ -1467,7 +1631,7 @@ export function getReplyById(id) {
   return REPLY_MAP.get(id) ?? null;
 }
 
-const PHRASE_MAP = new Map([...LINES, ...STARTERS].map((p) => [p.id, p]));
+const PHRASE_MAP = new Map([...LINES, ...REPLIES, ...STARTERS].map((p) => [p.id, p]));
 
 export function getLessonById(id) {
   return LESSONS.find((l) => l.id === id) ?? null;

@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { LESSONS, STARTERS, LINES, getPhraseById, getAllAudioClips } from '../js/scenes.js';
+import {
+  LESSONS, LESSON_PARTS, STARTERS, LINES, getPhraseById, getReplyById, getAllAudioClips,
+} from '../js/scenes.js';
 import {
   createEmptyState, readState, encodeBackup, decodeBackup, gradeLine, planTodayQueue,
   nextLesson, completeLesson, planLesson, pickMeaningChoices, BACKUP_PREFIX,
@@ -8,8 +10,10 @@ import {
 
 const DAY = 20800;
 
-test('eight lessons of 5 or 6 phrases, each phrase real, voiced, and taught once', () => {
-  assert.equal(LESSONS.length, 8);
+test('19 lessons in 3 parts of 5 or 6 phrases, each phrase real, voiced, and taught once', () => {
+  assert.equal(LESSONS.length, 19);
+  assert.equal(new Set(LESSONS.map((l) => l.id)).size, 19);
+  assert.equal(LESSON_PARTS.length, 3);
   const clips = new Map(getAllAudioClips().map((c) => [c.id, c]));
   const ids = LESSONS.flatMap((l) => l.phrases);
   assert.equal(new Set(ids).size, ids.length);
@@ -20,6 +24,8 @@ test('eight lessons of 5 or 6 phrases, each phrase real, voiced, and taught once
     assert.equal(clips.get(id)?.text, p.ttsText, `${id} must play its own words`);
   }
   for (const s of STARTERS) assert.ok(ids.includes(s.id), `${s.id} is never taught`);
+  // Every recording is taught except the one that says where the speaker lives.
+  assert.deepEqual([...clips.keys()].filter((id) => !ids.includes(id)), ['s6_viens_londres']);
 });
 
 test('a lesson teaches every phrase before testing it, and tests all of them', () => {
@@ -28,7 +34,7 @@ test('a lesson teaches every phrase before testing it, and tests all of them', (
     for (const id of l.phrases) {
       assert.deepEqual(
         steps.filter((s) => s.id === id).map((s) => s.kind),
-        ['listen', 'repeat', 'recognise', 'say'],
+        getReplyById(id) ? ['listen', 'recognise', 'recognise'] : ['listen', 'repeat', 'recognise', 'say'],
       );
     }
   }
@@ -40,6 +46,7 @@ test('meaning choices are three different meanings with one right answer', () =>
       for (let seed = 1; seed <= 10; seed += 1) {
         const choices = pickMeaningChoices(id, l.id, seed);
         assert.equal(new Set(choices.map((c) => c.en)).size, 3);
+        for (const c of choices) assert.ok(!getReplyById(id)?.tooAlike.includes(c.id), `${id} vs ${c.id}`);
         assert.deepEqual(choices.filter((c) => c.correct).map((c) => c.id), [id]);
       }
     }

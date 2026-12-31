@@ -2,7 +2,7 @@
 // Exports pure route helpers so Node unit tests can import safely without a DOM.
 
 import {
-  SCENES, LINES, CRIB_GROUPS, LESSONS,
+  SCENES, LINES, CRIB_GROUPS, LESSONS, LESSON_PARTS,
   getSceneById, getLineById, getReplyById, getLessonById, getPhraseById,
 } from './scenes.js';
 import {
@@ -116,6 +116,7 @@ function bootstrap() {
   let cribTab = 'silent';
   let activeMic = null;
   const phone = window.matchMedia('(max-width: 639px)');
+  let openPart = null; // lesson part shown on Home; null follows the next lesson
   let openSceneId = SCENES[0].id; // phones list all six scenes and open one at a time
 
   function announce(msg) {
@@ -152,6 +153,7 @@ function bootstrap() {
     const totals = overallStats(state);
     const audio = getAudioStatus();
     const doneCount = Object.keys(state.lessons).length;
+    const part = openPart ?? lesson?.part ?? LESSON_PARTS[0];
     const intro = doneCount === 0
       ? 'New to French? Lesson 1 teaches you every phrase before it asks you to say it.'
       : lesson
@@ -173,9 +175,12 @@ function bootstrap() {
       </section>
 
       <section class="page-section" aria-labelledby="lessons-heading">
-        <h2 id="lessons-heading">Eight short lessons</h2>
+        <h2 id="lessons-heading">${LESSONS.length} short lessons</h2>
+        <div class="segmented lesson-parts" role="group" aria-label="Lesson part">
+          ${LESSON_PARTS.map((p) => `<button type="button" data-lesson-part="${esc(p)}" aria-pressed="${p === part}">${esc(p)}</button>`).join('')}
+        </div>
         <ol class="lesson-path">
-          ${LESSONS.map((l) => {
+          ${LESSONS.filter((l) => l.part === part).map((l) => {
             const done = l.id in state.lessons;
             return `
               <li><a class="lesson-stop${done ? ' is-done' : ''}" href="#/lesson/${l.id}"${l === lesson ? ' aria-current="step"' : ''}>
@@ -287,7 +292,7 @@ function bootstrap() {
       <div class="view-top">${HOME_LINK}</div>
       <section class="practice-card done-card">
         <h1 id="main-title" tabindex="-1">Lesson ${lessonNumber(lesson)} complete</h1>
-        <p class="muted">You can now say:</p>
+        <p class="muted">You now know:</p>
         <ul class="learned-list">
           ${lesson.phrases.map(getPhraseById).map((p) => `<li><strong lang="fr">${esc(p.fr)}</strong> <span class="small muted">${esc(p.en)}</span></li>`).join('')}
         </ul>
@@ -309,6 +314,7 @@ function bootstrap() {
       return;
     }
     const phrase = getPhraseById(step.id);
+    const reply = getReplyById(step.id);
     const teaching = step.kind === 'listen' || step.kind === 'repeat';
     const answered = ls.revealed || ls.pickedId !== null;
     const play = (slow, cls) => `<button type="button" class="btn ${cls}" data-lesson="${slow ? 'slow' : 'play'}">${slow ? 'Slow' : `${icon('listen')}Listen`}</button>`;
@@ -323,7 +329,7 @@ function bootstrap() {
       body = `
         <h1 id="main-title" tabindex="-1" class="step-title">${step.kind === 'listen' ? 'Listen' : 'Say it with the voice'}</h1>
         <p class="muted">${step.kind === 'listen'
-          ? 'Nothing to answer yet. Play it as often as you like.'
+          ? (reply ? 'A Parisian says this to you. You only need to understand it.' : 'Nothing to answer yet. Play it as often as you like.')
           : 'Say it aloud with the slow voice, then at normal speed.'}</p>
         <div class="french-reveal">
           ${french('div')}
@@ -332,7 +338,8 @@ function bootstrap() {
             ? play(false, 'btn-secondary') + play(true, 'btn-quiet')
             : play(true, 'btn-secondary') + play(false, 'btn-quiet')}</div>
         </div>
-        ${ls.idx < 2 ? '<p class="etiquette-note">The line under the French shows how to say it. Say the CAPITALS a little more strongly.</p>' : ''}
+        ${phrase.tip ? `<p class="etiquette-note">${esc(phrase.tip)}</p>` : ''}
+        ${lessonNumber(lesson) === 1 && ls.idx < 2 ? '<p class="etiquette-note">The line under the French shows how to say it. Say the CAPITALS a little more strongly.</p>' : ''}
         ${step.kind === 'listen' && phrase.etiquette ? `<p class="etiquette-note">${esc(phrase.etiquette)}</p>` : ''}
         ${next(step.kind === 'listen' ? 'Next' : 'I said it')}
       `;
@@ -345,7 +352,16 @@ function bootstrap() {
         <div class="choices-grid" role="group" aria-label="Choose the meaning">
           ${ls.choices.map((c) => choiceButton(c, 'data-lesson-choice', ls.pickedId)).join('')}
         </div>
-        ${answered && !ok ? '<p class="muted">You will hear this one again soon.</p>' : ''}
+        ${answered && reply ? `
+          <div class="reply-strip">
+            <div>
+              <p class="small muted">You could answer</p>
+              <p><strong lang="fr">${esc(reply.comebackFr)}</strong></p>
+              <p class="small muted">${esc(reply.comebackEn)}</p>
+            </div>
+          </div>
+        ` : ''}
+        ${answered && !ok ? '<p class="muted retry-note">You will hear this one again soon.</p>' : ''}
         ${answered ? next('Next') : ''}
       `;
     } else {
@@ -399,6 +415,7 @@ function bootstrap() {
       if (ls.pickedId !== null) return;
       ls.pickedId = btn.dataset.lessonChoice;
       const ok = ls.pickedId === step.id;
+      if (getReplyById(step.id)) persistState(gradeReply(state, step.id, ok, today()));
       playSfx(ok ? 'chime' : 'soft', prefs.sfx);
       announce(ok ? 'Correct.' : `That means ${phrase.en}`);
       renderLesson();
@@ -776,6 +793,7 @@ function bootstrap() {
     stopAll();
     activeMic = null;
     lessonSession = null;
+    openPart = null;
     speakSession = null;
     replySession = null;
     state = loadState();
@@ -808,6 +826,13 @@ function bootstrap() {
   root.addEventListener('click', async (ev) => {
     const btn = ev.target.closest('button');
     if (!btn) return;
+
+    if (btn.dataset.lessonPart) {
+      openPart = btn.dataset.lessonPart;
+      renderHome();
+      root.querySelector('[data-lesson-part][aria-pressed="true"]')?.focus();
+      return;
+    }
 
     if (btn.dataset.sceneToggle) {
       openSceneId = btn.dataset.sceneToggle === openSceneId ? null : btn.dataset.sceneToggle;

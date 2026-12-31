@@ -3,7 +3,7 @@
 An adults-only, offline-ready Parisian French (`fr-FR`) conversation PWA for a short trip to Paris.
 
 ## What is inside
-- **8 beginner lessons:** start from zero French. Each phrase is taught (listen, repeat) before it is tested (recognise, say).
+- **19 beginner lessons in 3 parts:** start from zero French. Each phrase is taught (listen, repeat) before it is tested (recognise, say).
 - **6 Paris scenes** (60 **Your Turn** lines + 24 **Parisian replies**): Boulangerie & Café, Bistro & Dining, Metro & Directions, Shops, Markets & Museums, Hotel & Practicals, and Small Talk & Rescue.
 - **Your Turn (Speaking Practice):** See English + context + etiquette note, say it aloud, check the French and plain-English phonetic cue, play normal/slow audio, optionally record a local memory-only echo, preview the likely reply, and self-grade on a gentle spaced-repetition schedule (`1, 2, 4, 7` days, `5` new lines/day with a *"Learn 5 more lines"* cramming button).
 - **Catch the Reply:** Audio-first Parisian follow-up questions with hidden scene badge in mixed rounds until answered, `Show French` toggle, comeback tips, and anti-confusable distractors.
