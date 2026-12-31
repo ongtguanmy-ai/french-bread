@@ -110,3 +110,25 @@ test('repository contains no hardcoded API keys or secrets', () => {
   };
   walk(ROOT);
 });
+
+test('HTML and CSS use strictly relative paths, color-scheme meta, and native dialog semantics', () => {
+  const absHtmlRe = /\b(?:href|src)\s*=\s*["']\/(?!\/)[^"']*["']/gi;
+  const absCssRe = /url\(\s*["']?\/(?!\/)[^)'"]*["']?\s*\)/gi;
+
+  for (const name of ['index.html', 'check.html']) {
+    const html = fs.readFileSync(path.join(ROOT, name), 'utf8');
+    assert.equal(absHtmlRe.test(html), false, `leading slash path found in ${name}`);
+    absHtmlRe.lastIndex = 0;
+    assert.match(html, /<meta\s+name="color-scheme"\s+content="light dark"/i, `${name} missing color-scheme meta`);
+    assert.doesNotMatch(html, /\u2014| \u2013 /, `${name} contains em-dash or spaced en-dash`);
+  }
+
+  const checkHtml = fs.readFileSync(path.join(ROOT, 'check.html'), 'utf8');
+  assert.match(checkHtml, /<dialog\s+id="reset-dialog"/i);
+  assert.doesNotMatch(checkHtml, /role="dialog"|aria-modal=/i);
+
+  const css = fs.readFileSync(path.join(ROOT, 'style.css'), 'utf8');
+  assert.equal(absCssRe.test(css), false, 'leading slash url() found in style.css');
+  assert.doesNotMatch(css, /\btransition\s*:\s*all\b/i, 'style.css must not use transition: all');
+});
+

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var t = localStorage.getItem('frb1-theme');
+      if (t === 'light' || t === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = t;
+        document.documentElement.setAttribute('data-theme', t);
+      }
+    } catch (_e) {}
+  </script>
+  <meta name="theme-color" content="#FFFDF7" />
+  <meta name="description" content="Simple, vibrant Parisian French conversation practice for adults. Offline-ready for your trip to Paris." />
+  <title>French Bread | Paris Conversation Practice</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="js/theme.js" defer></script>
+</head>
+<body>
+  <a href="#main-title" class="skip-link visually-hidden">Skip to main content</a>
+  <div class="awning-bar" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="#/">
+        <img src="icons/icon-192.png" alt="" width="34" height="34" style="border-radius:8px;flex-shrink:0;" />
+        <span class="brand-name">French Bread</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a class="nav-link" href="#/pocket" data-nav="pocket">Pocket</a>
+        <a class="nav-link" href="#/crib" data-nav="crib">Crib</a>
+        <a class="nav-link" href="check.html">Audio</a>
+        <span data-theme-mount></span>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="page-shell">
+    <h1 id="main-title" tabindex="-1">Paris conversations</h1>
+    <p class="muted">Loading your practice scenes…</p>
+  </main>
+
+  <div id="live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

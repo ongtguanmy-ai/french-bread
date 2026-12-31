@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="color-scheme" content="light dark" />
+  <script>
+    try {
+      var t = localStorage.getItem('frb1-theme');
+      if (t === 'light' || t === 'dark') {
+        document.querySelector('meta[name="color-scheme"]').content = t;
+        document.documentElement.setAttribute('data-theme', t);
+      }
+    } catch (_e) {}
+  </script>
+  <meta name="theme-color" content="#FFFDF7" />
+  <title>Audio &amp; Backup | French Bread</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icons/icon-180.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="js/theme.js" defer></script>
+</head>
+<body>
+  <a href="#main-title" class="skip-link visually-hidden">Skip to main content</a>
+  <div class="awning-bar" aria-hidden="true"></div>
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand-link" href="index.html#/">
+        <img src="icons/icon-192.png" alt="" width="34" height="34" style="border-radius:8px;flex-shrink:0;" />
+        <span class="brand-name">French Bread</span>
+      </a>
+      <nav class="header-nav" aria-label="Primary">
+        <a class="nav-link" href="index.html#/">Home</a>
+        <a class="nav-link" href="index.html#/pocket">Pocket</a>
+        <a class="nav-link" href="check.html" aria-current="page">Audio</a>
+        <span data-theme-mount></span>
+      </nav>
+    </div>
+  </header>
+
+  <main class="page-shell">
+    <div class="view-top">
+      <h1 id="main-title" tabindex="-1">Audio, progress &amp; backup</h1>
+      <a class="back-link" href="index.html#/">Back to scenes</a>
+    </div>
+
+    <div class="check-stack">
+      <section class="check-panel" aria-labelledby="audio-heading">
+        <h2 id="audio-heading">Audio status &amp; offline Paris download</h2>
+        <p id="audio-summary" class="status-line">Checking audio clips…</p>
+        <p id="voice-summary" class="small muted"></p>
+        <p id="offline-status" class="small muted"></p>
+        <div class="queue-actions">
+          <button type="button" id="download-audio-btn" class="btn btn-primary" disabled>Save all audio for offline Paris use</button>
+        </div>
+        <progress id="download-progress" class="qa-progress" max="100" value="0" hidden></progress>
+        <p id="download-feedback" class="feedback-msg" hidden></p>
+      </section>
+
+      <section class="check-panel" aria-labelledby="prefs-heading">
+        <h2 id="prefs-heading">Sound effects &amp; microphone check</h2>
+        <div class="queue-actions">
+          <button type="button" id="sfx-toggle-btn" class="btn btn-secondary" aria-pressed="true">Sound effects: on</button>
+          <button type="button" id="mic-test-btn" class="btn btn-secondary">Test microphone echo</button>
+          <button type="button" id="mic-play-btn" class="btn btn-quiet" hidden>Play recording</button>
+        </div>
+        <p id="mic-feedback" class="small muted">Recordings stay strictly in memory on this device and are never uploaded.</p>
+      </section>
+
+      <section class="check-panel" aria-labelledby="progress-heading">
+        <h2 id="progress-heading">Scene progress</h2>
+        <div class="table-wrap">
+          <table>
+            <caption>Speaking lines and Parisian replies across your 6 scenes</caption>
+            <thead>
+              <tr>
+                <th scope="col">Scene</th>
+                <th scope="col">Practised</th>
+                <th scope="col">Sticking</th>
+                <th scope="col">Replies caught</th>
+              </tr>
+            </thead>
+            <tbody id="progress-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="check-panel" aria-labelledby="backup-heading">
+        <h2 id="backup-heading">Backup &amp; restore</h2>
+        <p class="small muted">Progress stays on this device. Copy this code to move or back up your practice safely.</p>
+        <div>
+          <label class="field-label" for="backup-export">Your backup code</label>
+          <textarea id="backup-export" class="text-area tabular" readonly></textarea>
+          <div class="queue-actions" style="margin-top:0.6rem;">
+            <button type="button" id="copy-backup-btn" class="btn btn-secondary">Copy backup code</button>
+          </div>
+        </div>
+        <div>
+          <label class="field-label" for="backup-import">Restore from backup code</label>
+          <textarea id="backup-import" class="text-area tabular" placeholder="Paste a FRB1. code here"></textarea>
+          <div class="queue-actions" style="margin-top:0.6rem;">
+            <button type="button" id="restore-backup-btn" class="btn btn-primary">Restore progress</button>
+          </div>
+        </div>
+        <p id="backup-feedback" class="feedback-msg" hidden></p>
+      </section>
+
+      <section class="check-panel" aria-labelledby="qa-heading">
+        <h2 id="qa-heading">Clip check list</h2>
+        <div class="chip-strip" role="group" aria-label="Filter audio clips">
+          <button type="button" class="filter-pill" data-qa-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-pill" data-qa-filter="speech" aria-pressed="false">Missing MP3</button>
+          <button type="button" class="filter-pill" data-qa-filter="mp3" aria-pressed="false">Real MP3</button>
+          <button type="button" class="filter-pill" data-qa-filter="stale" aria-pressed="false">Stale</button>
+        </div>
+        <ul id="qa-list" class="qa-list"></ul>
+      </section>
+
+      <section class="check-panel" aria-labelledby="reset-heading">
+        <h2 id="reset-heading">Reset progress</h2>
+        <p class="small muted">Clears all speaking progress, caught replies, and pinned phrases on this device.</p>
+        <div>
+          <button type="button" id="open-reset-btn" class="btn btn-cerise">Reset progress</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="reset-dialog" aria-labelledby="reset-dialog-title">
+    <h1 id="reset-dialog-title" style="font-size:1.5rem;">Reset all progress?</h1>
+    <p class="muted" style="margin-top:0.5rem;">This removes every saved speaking grade, reply score, and pinned line on this device. Copy a backup code first if you want to keep it.</p>
+    <form method="dialog" class="dialog-actions">
+      <button type="submit" value="cancel" class="btn btn-secondary" autofocus>Cancel</button>
+      <button type="submit" value="reset" class="btn btn-danger">Reset progress</button>
+    </form>
+  </dialog>
+
+  <div id="live-region" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="js/check.js"></script>
+</body>
+</html>
